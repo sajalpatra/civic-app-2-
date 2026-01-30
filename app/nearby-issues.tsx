@@ -1,396 +1,459 @@
+import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
-  ScrollView,
+  Platform,
   StatusBar,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { WebView } from "react-native-webview";
 import { useTheme } from "../contexts/ThemeContext";
 import { DatabaseService } from "../lib/database";
-import { Report } from "../lib/supabase";
-import { UserAvatar } from "../components/UserAvatar";
+import { GradientBlob } from "../components/GradientBlob";
+
+type IssueApiItem = {
+  id: string;
+  title: string;
+  latitude: number;
+  longitude: number;
+  description?: string;
+};
+
+const toRad = (deg: number) => (deg * Math.PI) / 180;
+
+// Haversine distance in kilometers
+const haversineKm = (
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+) => {
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+};
+
+const RADIUS_KM = 20;
+
+const escapeForScript = (value: unknown) =>
+  JSON.stringify(value).replace(/<\//g, "<\\/");
+
+const buildMapHtml = (params: {
+  user: { latitude: number; longitude: number };
+  issues: IssueApiItem[];
+}) => {
+  const userJson = escapeForScript(params.user);
+  const issuesJson = escapeForScript(params.issues);
+
+  return `<!DOCTYPE html>
+<html>
+  <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <link
+      href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; width: 100%; background: #0a0a1a; }
+      #map { position: absolute; inset: 0; }
+      .maplibregl-popup-content { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial; }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <script>
+      const user = ${userJson};
+      const issues = ${issuesJson};
+
+      const map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://demotiles.maplibre.org/style.json',
+        center: [user.longitude, user.latitude],
+        zoom: 12
+      });
+
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+      const userMarker = new maplibregl.Marker({ color: '#3B82F6' })
+        .setLngLat([user.longitude, user.latitude])
+        .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML('<b>Your Location</b>'))
+        .addTo(map);
+
+      const bounds = new maplibregl.LngLatBounds([user.longitude, user.latitude], [user.longitude, user.latitude]);
+
+      issues.forEach((it) => {
+        const lngLat = [it.longitude, it.latitude];
+        bounds.extend(lngLat);
+
+        const desc = (it.description || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const title = (it.title || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const html = '<b>' + title + '</b>' + (desc ? '<br/>' + desc : '');
+
+        new maplibregl.Marker({ color: '#F59E0B' })
+          .setLngLat(lngLat)
+          .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(html))
+          .addTo(map);
+      });
+
+      map.on('load', () => {
+        try {
+          map.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 500 });
+        } catch (e) {}
+      });
+    </script>
+  </body>
+</html>`;
+};
 
 const NearbyIssues = () => {
   const router = useRouter();
   const { isDark } = useTheme();
-  const [viewMode, setViewMode] = useState("list");
-  const [nearbyIssues, setNearbyIssues] = useState<Report[]>([]);
-  const [loading, setLoading] = useState(true);
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [userLocation, setUserLocation] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
+  const [issues, setIssues] = useState<IssueApiItem[]>([]);
+
+  const load = async (cancelledRef: { cancelled: boolean }) => {
+    try {
+      setIsLoading(true);
+      setErrorMessage(null);
+      setPermissionDenied(false);
+
+      // 1) Permission + current location
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== "granted") {
+        if (!cancelledRef.cancelled) {
+          setPermissionDenied(true);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const loc = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      };
+
+      if (!cancelledRef.cancelled) setUserLocation(loc);
+
+      // 2) Fetch issues from backend
+      // If EXPO_PUBLIC_ISSUES_API_URL is set, fetch from it.
+      // Otherwise fallback to Supabase via DatabaseService (keeps app working).
+      const apiUrl = process.env.EXPO_PUBLIC_ISSUES_API_URL;
+      if (apiUrl) {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error(`Issues API error: ${res.status}`);
+        const json = await res.json();
+        const list: any[] = Array.isArray(json)
+          ? json
+          : Array.isArray(json?.data)
+          ? json.data
+          : [];
+        const mapped: IssueApiItem[] = list
+          .filter(
+            (x) =>
+              x &&
+              x.id &&
+              typeof x.latitude === "number" &&
+              typeof x.longitude === "number"
+          )
+          .map((x) => ({
+            id: String(x.id),
+            title: String(x.title ?? "Untitled"),
+            latitude: Number(x.latitude),
+            longitude: Number(x.longitude),
+            description: x.description ? String(x.description) : undefined,
+          }));
+        if (!cancelledRef.cancelled) setIssues(mapped);
+      } else {
+        const reports = await DatabaseService.getUserReports();
+        const mapped: IssueApiItem[] = reports
+          .filter(
+            (r) =>
+              typeof r.location_latitude === "number" &&
+              typeof r.location_longitude === "number"
+          )
+          .map((r) => ({
+            id: r.id,
+            title: r.title,
+            latitude: r.location_latitude as number,
+            longitude: r.location_longitude as number,
+            description: r.description,
+          }));
+        if (!cancelledRef.cancelled) setIssues(mapped);
+      }
+    } catch (e: any) {
+      console.error("NearbyIssues map error:", e);
+      if (!cancelledRef.cancelled)
+        setErrorMessage(e?.message || "Something went wrong.");
+    } finally {
+      if (!cancelledRef.cancelled) setIsLoading(false);
+    }
+  };
+
+  const issuesInRange = useMemo(() => {
+    if (!userLocation) return [];
+    return issues.filter((issue) => {
+      const d = haversineKm(
+        userLocation.latitude,
+        userLocation.longitude,
+        issue.latitude,
+        issue.longitude
+      );
+      return d <= RADIUS_KM;
+    });
+  }, [issues, userLocation]);
+
+  const mapRegion: Region | null = useMemo(() => {
+    if (!userLocation) return null;
+    return {
+      latitude: userLocation.latitude,
+      longitude: userLocation.longitude,
+      latitudeDelta: 0.12,
+      longitudeDelta: 0.12,
+    };
+  }, [userLocation]);
 
   useEffect(() => {
-    loadNearbyIssues();
+    const cancelledRef = { cancelled: false };
+    load(cancelledRef);
+    return () => {
+      cancelledRef.cancelled = true;
+    };
   }, []);
 
-  const loadNearbyIssues = async () => {
-    try {
-      setLoading(true);
-      // For now, we'll load all reports as "nearby"
-      // In a real app, you'd filter by location/distance
-      const nearbyReports = await DatabaseService.getNearbyReports(0, 0, 50); // 50km radius
-      setNearbyIssues(nearbyReports);
-    } catch (error) {
-      console.error("Error loading nearby issues:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getCategoryIcon = (category: string) => {
-    switch (category.toLowerCase()) {
-      case "traffic":
-        return "🚦";
-      case "waste":
-        return "🗑️";
-      case "infrastructure":
-        return "🚧";
-      case "water":
-        return "💧";
-      case "safety":
-        return "🚨";
-      case "environmental":
-        return "🌱";
-      default:
-        return "📝";
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "resolved":
-        return "bg-green-500";
-      case "in_progress":
-        return "bg-orange-500";
-      case "submitted":
-        return "bg-blue-500";
-      default:
-        return "bg-gray-500";
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case "resolved":
-        return "Resolved";
-      case "in_progress":
-        return "In Progress";
-      case "submitted":
-        return "Reported";
-      default:
-        return "Unknown";
-    }
-  };
-
-  const formatTimeAgo = (dateString: string) => {
-    const now = new Date();
-    const date = new Date(dateString);
-    const diffMs = now.getTime() - date.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffHours / 24);
-
-    if (diffDays > 0) {
-      return `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
-    } else if (diffHours > 0) {
-      return `${diffHours} hour${diffHours > 1 ? "s" : ""} ago`;
-    } else {
-      return "Recently";
-    }
-  };
-
-  if (loading) {
+  if (isLoading) {
     return (
-      <SafeAreaView
-        className={`flex-1 ${isDark ? "bg-gray-900" : "bg-gray-50"} justify-center items-center`}
-      >
-        <ActivityIndicator size="large" color="#3B82F6" />
-        <Text className={`${isDark ? "text-gray-300" : "text-gray-600"} mt-4`}>
-          Loading nearby issues...
-        </Text>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+        <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+        <GradientBlob
+          size={300}
+          colors={["#B19CD9", "#8B7FC7"]}
+          style={{ top: -80, right: -100 }}
+          blur
+        />
+        <GradientBlob
+          size={280}
+          colors={["#64B5F6", "#42A5F5"]}
+          style={{ top: 250, left: -100 }}
+          blur
+        />
+        <GradientBlob
+          size={260}
+          colors={["#A8E6CF", "#56C596"]}
+          style={{ bottom: 100, right: -80 }}
+          blur
+        />
+
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <ActivityIndicator size="large" color="#3B82F6" />
+          <Text
+            style={{ marginTop: 12, color: isDark ? "#D1D5DB" : "#4B5563" }}
+          >
+            Loading map and nearby issues...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (permissionDenied) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+        <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 24,
+          }}
+        >
+          <Text
+            style={{
+              color: "#FFFFFF",
+              fontSize: 18,
+              fontWeight: "600",
+              marginBottom: 8,
+            }}
+          >
+            Location permission required
+          </Text>
+          <Text
+            style={{ color: "#D1D5DB", textAlign: "center", marginBottom: 16 }}
+          >
+            Enable location permission to show issues within {RADIUS_KM} km.
+          </Text>
+          <TouchableOpacity
+            onPress={() => {
+              const cancelledRef = { cancelled: false };
+              load(cancelledRef);
+            }}
+            style={{
+              backgroundColor: "#2563EB",
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              borderRadius: 10,
+            }}
+          >
+            <Text style={{ color: "#FFFFFF", fontWeight: "600" }}>
+              Try Again
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              marginTop: 10,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+            }}
+          >
+            <Text style={{ color: "#D1D5DB" }}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView className={`flex-1 ${isDark ? "bg-gray-900" : "bg-gray-50"}`}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#111827" : "#f9fafb"}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
       />
 
-      {/* Header */}
+      {/* Header (minimal) */}
       <View
-        className={`${isDark ? "bg-gray-800" : "bg-white"} pb-6 px-6 shadow-sm`}
+        style={{
+          paddingTop: 12,
+          paddingBottom: 12,
+          paddingHorizontal: 16,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
       >
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center">
-            <TouchableOpacity
-              onPress={() => router.back()}
-              className={`mr-4 p-2 rounded-full ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
-            >
-              <Text className="text-xl">←</Text>
-            </TouchableOpacity>
-            <View>
-              <Text
-                className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-800"}`}
-              >
-                Community Issues
-              </Text>
-              <Text
-                className={`${isDark ? "text-gray-300" : "text-gray-600"} mt-1`}
-              >
-                {nearbyIssues.length} issues reported
-              </Text>
-            </View>
-          </View>
-
-          {/* Profile and View Mode Toggle */}
-          <View className="flex-row items-center">
-            <UserAvatar size={35} className="mr-3" />
-            {/* View Mode Toggle */}
-            <TouchableOpacity
-              onPress={() => setViewMode("list")}
-              className={`p-2 rounded-l-lg ${
-                viewMode === "list"
-                  ? isDark
-                    ? "bg-blue-500"
-                    : "bg-blue-600"
-                  : isDark
-                    ? "bg-gray-700"
-                    : "bg-gray-200"
-              }`}
-            >
-              <Text
-                className={
-                  viewMode === "list"
-                    ? "text-white"
-                    : isDark
-                      ? "text-gray-300"
-                      : "text-gray-600"
-                }
-              >
-                📋
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setViewMode("map")}
-              className={`p-2 rounded-r-lg ${
-                viewMode === "map"
-                  ? isDark
-                    ? "bg-blue-500"
-                    : "bg-blue-600"
-                  : isDark
-                    ? "bg-gray-700"
-                    : "bg-gray-200"
-              }`}
-            >
-              <Text
-                className={
-                  viewMode === "map"
-                    ? "text-white"
-                    : isDark
-                      ? "text-gray-300"
-                      : "text-gray-600"
-                }
-              >
-                🗺️
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ paddingVertical: 8, paddingHorizontal: 10 }}
+        >
+          <Text style={{ color: "#FFFFFF", fontSize: 18 }}>←</Text>
+        </TouchableOpacity>
+        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+          Nearby Issues (within {RADIUS_KM} km)
+        </Text>
+        <View style={{ width: 32 }} />
       </View>
 
-      {/* Issues List */}
-      <ScrollView
-        className="flex-1 px-6 mt-4"
-        showsVerticalScrollIndicator={false}
-      >
-        {nearbyIssues.length === 0 ? (
-          <View className="flex-1 items-center justify-center py-20">
-            <Text className="text-6xl mb-4">🌍</Text>
-            <Text
-              className={`text-xl font-semibold ${isDark ? "text-white" : "text-gray-800"} mb-2`}
-            >
-              No Issues Yet
-            </Text>
-            <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-600"} text-center mb-6`}
-            >
-              Be the first to report an issue in your community!
-            </Text>
-            <TouchableOpacity
-              onPress={() => router.push("./report")}
-              className="bg-blue-600 px-6 py-3 rounded-lg"
-            >
-              <Text className="text-white font-medium">Report First Issue</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          nearbyIssues.map((issue) => (
-            <TouchableOpacity
-              key={issue.id}
-              onPress={() => router.push(`./complaint-details?id=${issue.id}`)}
-              className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-4 mb-4 shadow-sm`}
-            >
-              <View className="flex-row">
-                {/* Issue Photo */}
-                {issue.photos.length > 0 ? (
-                  <Image
-                    source={{
-                      uri: issue.photos[0].startsWith("data:")
-                        ? issue.photos[0]
-                        : issue.photos[0].startsWith("file://")
-                          ? "https://via.placeholder.com/80x80/f0f0f0/999999?text=No+Image"
-                          : issue.photos[0],
-                    }}
-                    style={{ width: 80, height: 80 }}
-                    className="rounded-xl mr-4"
-                    onError={() =>
-                      console.log("Failed to load image:", issue.photos[0])
-                    }
-                  />
-                ) : (
-                  <View className="w-20 h-20 bg-gray-200 rounded-xl mr-4 items-center justify-center">
-                    <Text className="text-2xl">
-                      {getCategoryIcon(issue.category || "general")}
-                    </Text>
-                  </View>
-                )}
+      {errorMessage ? (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+          <Text style={{ color: "#FCA5A5" }}>{errorMessage}</Text>
+        </View>
+      ) : null}
 
-                {/* Issue Info */}
-                <View className="flex-1">
-                  <View className="flex-row items-start justify-between mb-2">
-                    <View className="flex-1 mr-2">
-                      <Text
-                        className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-800"}`}
-                      >
-                        {issue.title}
-                      </Text>
-                      <Text
-                        className={`${isDark ? "text-gray-400" : "text-gray-600"} text-sm`}
-                      >
-                        {getCategoryIcon(issue.category || "general")}{" "}
-                        {issue.category || "General"}
-                      </Text>
-                    </View>
-                    <View
-                      className={`${getStatusColor(issue.status)} px-3 py-1 rounded-full`}
-                    >
-                      <Text className="text-white text-xs font-medium">
-                        {getStatusText(issue.status)}
-                      </Text>
-                    </View>
-                  </View>
+      <View style={{ flex: 1 }}>
+        {userLocation ? (
+          <>
+            <WebView
+              originWhitelist={["*"]}
+              source={{
+                html: buildMapHtml({
+                  user: userLocation,
+                  issues: issuesInRange,
+                }),
+              }}
+              javaScriptEnabled
+              domStorageEnabled
+              style={{ flex: 1, backgroundColor: "#0a0a1a" }}
+            />
 
-                  <Text
-                    className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm mb-2`}
-                    numberOfLines={2}
-                  >
-                    {issue.description}
-                  </Text>
-
-                  <View className="flex-row items-center justify-between">
-                    <Text
-                      className={`${isDark ? "text-gray-400" : "text-gray-500"} text-sm`}
-                    >
-                      📍 {issue.address}
-                    </Text>
-                    <Text
-                      className={`${isDark ? "text-gray-400" : "text-gray-500"} text-sm`}
-                    >
-                      {formatTimeAgo(issue.created_at)}
-                    </Text>
-                  </View>
-
-                  {/* Interaction Bar */}
-                  <View className="flex-row items-center mt-3 pt-3 border-t border-gray-200">
-                    <TouchableOpacity className="flex-row items-center mr-4">
-                      <Text className="text-blue-500 mr-1">👍</Text>
-                      <Text
-                        className={`${isDark ? "text-gray-400" : "text-gray-600"} text-sm`}
-                      >
-                        Support
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity className="flex-row items-center mr-4">
-                      <Text className="text-orange-500 mr-1">💬</Text>
-                      <Text
-                        className={`${isDark ? "text-gray-400" : "text-gray-600"} text-sm`}
-                      >
-                        Comment
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity className="flex-row items-center">
-                      <Text className="text-green-500 mr-1">📍</Text>
-                      <Text
-                        className={`${isDark ? "text-gray-400" : "text-gray-600"} text-sm`}
-                      >
-                        Directions
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
+            {issuesInRange.length === 0 ? (
+              <View
+                style={{
+                  position: "absolute",
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  backgroundColor: "rgba(17, 24, 39, 0.9)",
+                  padding: 14,
+                  borderRadius: 14,
+                }}
+              >
+                <Text
+                  style={{
+                    color: "#FFFFFF",
+                    fontWeight: "700",
+                    marginBottom: 4,
+                  }}
+                >
+                  No nearby issues
+                </Text>
+                <Text style={{ color: "#D1D5DB" }}>
+                  No issues found within {RADIUS_KM} km of your location.
+                </Text>
               </View>
-            </TouchableOpacity>
-          ))
+            ) : null}
+          </>
+        ) : (
+          <View
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              alignItems: "center",
+              padding: 24,
+            }}
+          >
+            <Text style={{ color: "#D1D5DB", textAlign: "center" }}>
+              {Platform.OS === "web"
+                ? "Location is not available on web."
+                : "Could not determine your location."}
+            </Text>
+          </View>
         )}
-      </ScrollView>
-
-      {/* Bottom Navigation */}
-      <View
-        className={`${isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"} border-t py-3`}
-      >
-        <View className="flex-row justify-around items-center">
-          <TouchableOpacity
-            className="items-center py-2 px-4"
-            onPress={() => router.push("./dashboard")}
-          >
-            <Text className="text-2xl mb-1">🏠</Text>
-            <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-600"} text-xs`}
-            >
-              Home
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="items-center py-2 px-4"
-            onPress={() => router.push("./my-complaints")}
-          >
-            <Text className="text-2xl mb-1">📋</Text>
-            <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-600"} text-xs`}
-            >
-              My Reports
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity className="items-center py-2 px-4">
-            <Text className="text-2xl mb-1">🌍</Text>
-            <Text className="text-blue-600 font-medium text-xs">Community</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            className="items-center py-2 px-4"
-            onPress={() => router.push("./profile")}
-          >
-            <Text className="text-2xl mb-1">👤</Text>
-            <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-600"} text-xs`}
-            >
-              Profile
-            </Text>
-          </TouchableOpacity>
-        </View>
       </View>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        onPress={() => router.push("./report")}
-        className={`absolute bottom-20 right-6 ${isDark ? "bg-blue-500" : "bg-blue-600"} w-14 h-14 rounded-full items-center justify-center shadow-lg`}
-      >
-        <Text className="text-white text-2xl">+</Text>
-      </TouchableOpacity>
     </SafeAreaView>
   );
 };

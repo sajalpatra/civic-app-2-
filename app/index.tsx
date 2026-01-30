@@ -10,6 +10,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+// LinearGradient removed for compatibility
+import { GlassContainer } from "../components/GlassContainer";
+import { GradientBlob } from "../components/GradientBlob";
 import { AppIcon } from "../components/IconComponent";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { getThemeColors } from "../constants/Colors";
@@ -106,8 +109,7 @@ const HomeScreen = () => {
     { id: 2, title: "Report Issue", icon: "📝", color: "bg-red-500" },
     { id: 3, title: "Track Status", icon: "📊", color: "bg-green-500" },
     { id: 4, title: "Nearby Issues", icon: "🏘️", color: "bg-orange-500" },
-    { id: 5, title: "Issues Map", icon: "🗺️", color: "bg-blue-500" },
-    { id: 6, title: "Profile", icon: "👤", color: "bg-purple-500" },
+    { id: 5, title: "Profile", icon: "👤", color: "bg-purple-500" },
   ];
 
   const handleQuickAction = (title: string) => {
@@ -116,47 +118,41 @@ const HomeScreen = () => {
       // Store the intended destination and navigate to login
       switch (title) {
         case "Dashboard":
-          setPendingRoute("./dashboard");
+          setPendingRoute("/dashboard");
           break;
         case "Report Issue":
-          setPendingRoute("./report");
+          setPendingRoute("/report");
           break;
         case "Track Status":
-          setPendingRoute("./tracking");
+          setPendingRoute("/tracking");
           break;
         case "Nearby Issues":
-          setPendingRoute("./nearby-issues");
-          break;
-        case "Issues Map":
-          setPendingRoute("./map");
+          setPendingRoute("/nearby-issues");
           break;
         case "Profile":
-          setPendingRoute("./profile");
+          setPendingRoute("/profile");
           break;
       }
-      router.push("./clerk-login");
+      router.push("/clerk-login");
       return;
     }
 
     // User is authenticated, navigate directly
     switch (title) {
       case "Dashboard":
-        router.push("./dashboard");
+        router.push("/dashboard");
         break;
       case "Report Issue":
-        router.push("./report");
+        router.push("/report");
         break;
       case "Track Status":
-        router.push("./tracking");
+        router.push("/tracking");
         break;
       case "Nearby Issues":
-        router.push("./nearby-issues");
-        break;
-      case "Issues Map":
-        router.push("./map");
+        router.push("/nearby-issues");
         break;
       case "Profile":
-        router.push("./profile");
+        router.push("/profile");
         break;
       default:
         break;
@@ -164,49 +160,94 @@ const HomeScreen = () => {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.secondary }}>
+    <SafeAreaView style={{ flex: 1 }}>
       <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={colors.header}
-        translucent={false}
+        barStyle="light-content"
+        backgroundColor="transparent"
+        translucent={true}
       />
 
-      {/* Header Section */}
+      {/* Background - Darker */}
       <View
         style={{
-          backgroundColor: colors.header,
-          paddingBottom: 8,
-          paddingTop: 8,
-          paddingHorizontal: 24,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.1,
-          shadowRadius: 4,
-          elevation: 3,
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          backgroundColor: "#0a0a1a",
         }}
-      >
-        <View className="flex-row items-center justify-between mb-4">
-          <View>
-            <Text
-              style={{
-                fontSize: 28,
-                fontWeight: "bold",
-                color: colors.headerText,
-              }}
-            >
-              Good Day
-              {isAuthenticated &&
-              (user?.user_metadata?.full_name || user?.firstName)
-                ? `, ${user?.user_metadata?.full_name || user?.firstName}`
-                : ""}
-              ! 👋
-            </Text>
-            <Text style={{ color: colors.textSecondary, marginTop: 4 }}>
-              Your civic companion
-            </Text>
-          </View>
-          <View className="flex-row items-center">
-            {/* <View
+      />
+
+      {/* Floating Background Blobs */}
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: height * 0.3, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
+      />
+      <GradientBlob
+        size={240}
+        colors={["#B19CD9", "#9575CD"]}
+        style={{ bottom: 100, left: -70 }}
+        blur
+      />
+
+      <SafeAreaView style={{ flex: 1 }}>
+        {/* Header Section */}
+        <View
+          style={{
+            paddingTop: 48,
+            paddingBottom: 16,
+            paddingHorizontal: 24,
+          }}
+        >
+          <View className="flex-row items-center justify-between mb-4">
+            <View>
+              <Text
+                style={{
+                  fontSize: 28,
+                  fontWeight: "800",
+                  color: "#FFFFFF",
+                  textShadowColor: "rgba(0, 0, 0, 0.3)",
+                  textShadowOffset: { width: 0, height: 2 },
+                  textShadowRadius: 8,
+                }}
+              >
+                Good Day
+                {isAuthenticated &&
+                (user?.user_metadata?.full_name || user?.firstName)
+                  ? `, ${user?.user_metadata?.full_name || user?.firstName}`
+                  : ""}
+                ! 👋
+              </Text>
+              <Text
+                style={{
+                  color: "rgba(255, 255, 255, 0.85)",
+                  marginTop: 4,
+                  fontSize: 15,
+                  textShadowColor: "rgba(0, 0, 0, 0.2)",
+                  textShadowOffset: { width: 0, height: 1 },
+                  textShadowRadius: 4,
+                }}
+              >
+                Your civic companion
+              </Text>
+            </View>
+            <View className="flex-row items-center">
+              {/* <View
               style={{
                 width: 48,
                 height: 48,
@@ -219,8 +260,8 @@ const HomeScreen = () => {
             >
               <AppIcon icon="home" size={24} color={colors.accent} />
             </View> */}
-            <ThemeToggle size={20} />
-            {/* {isAuthenticated && (
+              <ThemeToggle size={20} />
+              {/* {isAuthenticated && (
               <TouchableOpacity
                 style={{
                   width: 40,
@@ -241,265 +282,365 @@ const HomeScreen = () => {
                 <AppIcon icon="notification" size={20} color={colors.accent} />
               </TouchableOpacity>
             )} */}
-            {isAuthenticated ? (
-              <TouchableOpacity
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  marginLeft: 12,
-                  borderWidth: 2,
-                  borderColor: colors.accent,
-                  overflow: "hidden",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: colors.accent + "20",
-                }}
-                onPress={() => router.push("./profile")}
-              >
-                {profileImage ? (
-                  <Image
-                    source={{
-                      uri: profileImage,
-                    }}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      borderRadius: 18,
-                    }}
-                    resizeMode="cover"
-                    onError={() => {
-                      console.log("❌ Home page profile image failed to load");
-                      // Image will fallback automatically through the context
-                    }}
-                  />
-                ) : (
-                  <AppIcon icon="profile" size={20} color={colors.accent} />
-                )}
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={{
-                  backgroundColor: colors.accent,
-                  paddingHorizontal: 16,
-                  paddingVertical: 8,
-                  borderRadius: 12,
-                  marginLeft: 12,
-                }}
-                onPress={() => router.push("./clerk-login")}
-              >
-                <Text style={{ color: "white", fontWeight: "600" }}>Login</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      </View>
-
-      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-        {/* Quick Actions Grid */}
-        <View style={{ paddingHorizontal: 24, marginTop: 24 }}>
-          <Text
-            style={{
-              fontSize: 20,
-              fontWeight: "600",
-              color: colors.text,
-              marginBottom: 16,
-            }}
-          >
-            Quick Actions
-          </Text>
-
-          {!isAuthenticated && (
-            <View
-              style={{
-                marginBottom: 16,
-                padding: 16,
-                backgroundColor: colors.accent + "10",
-                borderRadius: 12,
-              }}
-            >
-              <Text
-                style={{
-                  color: colors.accent,
-                  textAlign: "center",
-                  fontWeight: "600",
-                }}
-              >
-                🔐 Please login to access all features
-              </Text>
+              {isAuthenticated ? (
+                <TouchableOpacity
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    marginLeft: 12,
+                    borderWidth: 2,
+                    borderColor: "rgba(255, 255, 255, 0.3)",
+                    overflow: "hidden",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: "rgba(255, 255, 255, 0.15)",
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.3,
+                    shadowRadius: 8,
+                  }}
+                  onPress={() => router.push("/profile")}
+                >
+                  {profileImage ? (
+                    <Image
+                      source={{
+                        uri: profileImage,
+                      }}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        borderRadius: 20,
+                      }}
+                      resizeMode="cover"
+                      onError={() => {
+                        console.log(
+                          "❌ Home page profile image failed to load"
+                        );
+                      }}
+                    />
+                  ) : (
+                    <AppIcon icon="profile" size={22} color="#FFFFFF" />
+                  )}
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: "rgba(255, 107, 157, 0.9)",
+                    paddingHorizontal: 20,
+                    paddingVertical: 10,
+                    borderRadius: 20,
+                    marginLeft: 12,
+                    shadowColor: "#FF6B9D",
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.4,
+                    shadowRadius: 8,
+                  }}
+                  onPress={() => router.push("/clerk-login")}
+                >
+                  <Text
+                    style={{ color: "white", fontWeight: "700", fontSize: 14 }}
+                  >
+                    Login
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-          )}
-
-          <View className="flex-row flex-wrap justify-between">
-            {quickActions.map((action) => (
-              <TouchableOpacity
-                key={action.id}
-                className={`${action.color} w-[48%] p-4 rounded-2xl mb-4 items-center shadow-md`}
-                onPress={() => handleQuickAction(action.title)}
-              >
-                <Text className="text-3xl mb-2">{action.icon}</Text>
-                <Text className="text-white font-semibold text-center">
-                  {action.title}
-                </Text>
-              </TouchableOpacity>
-            ))}
           </View>
         </View>
 
-        {/* Featured Section */}
-        <View style={{ paddingHorizontal: 24, marginTop: 16 }}>
-          <View className="flex-row justify-between items-center mb-4">
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          {/* Quick Actions Grid */}
+          <View style={{ paddingHorizontal: 24, marginTop: 24 }}>
             <Text
               style={{
                 fontSize: 20,
-                fontWeight: "600",
-                color: colors.text,
+                fontWeight: "700",
+                color: "#FFFFFF",
+                marginBottom: 16,
+                textShadowColor: "rgba(0, 0, 0, 0.3)",
+                textShadowOffset: { width: 0, height: 2 },
+                textShadowRadius: 4,
               }}
             >
-              Featured Categories
+              Quick Actions
             </Text>
-            <TouchableOpacity
-              onPress={() => handleQuickAction("Report Issue")}
-              className="bg-blue-600 px-3 py-1 rounded-lg"
-            >
-              <Text className="text-white text-sm font-medium">View All</Text>
-            </TouchableOpacity>
-          </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingRight: 24 }}
-          >
-            {featuredImages.map((item) => (
-              <TouchableOpacity
-                key={item.id}
+            {!isAuthenticated && (
+              <GlassContainer
                 style={{
-                  marginRight: 16,
-                  borderRadius: 16,
-                  overflow: "hidden",
-                  backgroundColor: colors.card,
-                  shadowColor: "#000",
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 8,
-                  elevation: 4,
-                  width: 220,
+                  marginBottom: 16,
+                  padding: 16,
                 }}
-                onPress={() => handleQuickAction("Report Issue")}
+                intensity={40}
               >
-                <View style={{ position: "relative" }}>
-                  <Image
-                    source={{ uri: item.url }}
-                    style={{ width: "100%", height: 130 }}
-                    resizeMode="cover"
-                  />
-                  <View
-                    style={{
-                      position: "absolute",
-                      top: 12,
-                      right: 12,
-                      backgroundColor: "rgba(255, 255, 255, 0.9)",
-                      borderRadius: 20,
-                      padding: 6,
-                    }}
+                <Text
+                  style={{
+                    color: "#FFFFFF",
+                    textAlign: "center",
+                    fontWeight: "600",
+                    fontSize: 14,
+                  }}
+                >
+                  🔐 Please login to access all features
+                </Text>
+              </GlassContainer>
+            )}
+
+            <View className="flex-row flex-wrap justify-between">
+              {quickActions.map((action, index) => {
+                const gradients = [
+                  ["#64B5F6", "#42A5F5"],
+                  ["#FF6B9D", "#C44569"],
+                  ["#A8E6CF", "#56C596"],
+                  ["#FFA500", "#FF8E53"],
+                  ["#64B5F6", "#42A5F5"],
+                  ["#B19CD9", "#8B7FC7"],
+                ];
+                return (
+                  <TouchableOpacity
+                    key={action.id}
+                    className="w-[48%] mb-4"
+                    onPress={() => handleQuickAction(action.title)}
+                    activeOpacity={0.8}
                   >
-                    <Text style={{ fontSize: 16 }}>{item.icon}</Text>
-                  </View>
-                </View>
-                <View style={{ padding: 16 }}>
-                  <Text
-                    style={{
-                      fontSize: 16,
-                      fontWeight: "600",
-                      color: colors.text,
-                      marginBottom: 4,
-                    }}
-                  >
-                    {item.title}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: 12,
-                      color: colors.textSecondary,
-                      lineHeight: 16,
-                    }}
-                  >
-                    {item.description}
-                  </Text>
-                </View>
+                    <GlassContainer intensity={50} style={{ padding: 16 }}>
+                      <View
+                        style={{
+                          width: 48,
+                          height: 48,
+                          borderRadius: 24,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          marginBottom: 12,
+                          alignSelf: "center",
+                          backgroundColor:
+                            gradients[index % gradients.length][0],
+                        }}
+                      >
+                        <Text style={{ fontSize: 24 }}>{action.icon}</Text>
+                      </View>
+                      <Text
+                        style={{
+                          color: "#FFFFFF",
+                          fontWeight: "600",
+                          textAlign: "center",
+                          fontSize: 13,
+                        }}
+                      >
+                        {action.title}
+                      </Text>
+                    </GlassContainer>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Featured Section */}
+          <View style={{ paddingHorizontal: 24, marginTop: 16 }}>
+            <View className="flex-row justify-between items-center mb-4">
+              <Text
+                style={{
+                  fontSize: 20,
+                  fontWeight: "700",
+                  color: "#FFFFFF",
+                  textShadowColor: "rgba(0, 0, 0, 0.3)",
+                  textShadowOffset: { width: 0, height: 2 },
+                  textShadowRadius: 4,
+                }}
+              >
+                Featured Categories
+              </Text>
+              <TouchableOpacity
+                onPress={() => handleQuickAction("Report Issue")}
+                style={{
+                  backgroundColor: "rgba(100, 181, 246, 0.3)",
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: "rgba(255, 255, 255, 0.2)",
+                }}
+              >
+                <Text
+                  style={{
+                    color: "#FFFFFF",
+                    fontSize: 12,
+                    fontWeight: "600",
+                  }}
+                >
+                  View All
+                </Text>
               </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
+            </View>
 
-        {/* Recent Updates */}
-        <View style={{ paddingHorizontal: 24, marginTop: 24 }}>
-          <Text
-            style={{
-              fontSize: 20,
-              fontWeight: "600",
-              color: colors.text,
-              marginBottom: 16,
-            }}
-          >
-            Recent Updates
-          </Text>
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderRadius: 16,
-              padding: 16,
-              marginBottom: 16,
-            }}
-          >
-            <Text style={{ color: colors.text, fontSize: 16, marginBottom: 8 }}>
-              New Traffic Signal Installed
-            </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-              The new traffic signal at Main Street intersection is now
-              operational, improving traffic flow and safety.
-            </Text>
-            <Text
-              style={{
-                color: colors.accent,
-                fontSize: 12,
-                marginTop: 8,
-                fontWeight: "500",
-              }}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingRight: 24 }}
             >
-              2 hours ago
-            </Text>
+              {featuredImages.map((item) => (
+                <TouchableOpacity
+                  key={item.id}
+                  onPress={() => handleQuickAction("Report Issue")}
+                  activeOpacity={0.9}
+                  style={{ marginRight: 16 }}
+                >
+                  <GlassContainer
+                    intensity={60}
+                    style={{
+                      width: 220,
+                      overflow: "hidden",
+                      padding: 0,
+                    }}
+                  >
+                    <View style={{ position: "relative" }}>
+                      <Image
+                        source={{ uri: item.url }}
+                        style={{ width: "100%", height: 130 }}
+                        resizeMode="cover"
+                      />
+                      <View
+                        style={{
+                          position: "absolute",
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          height: 60,
+                          backgroundColor: "rgba(0, 0, 0, 0.5)",
+                        }}
+                      />
+                      <View
+                        style={{
+                          position: "absolute",
+                          top: 12,
+                          right: 12,
+                          backgroundColor: "rgba(255, 255, 255, 0.95)",
+                          borderRadius: 20,
+                          padding: 6,
+                          shadowColor: "#000",
+                          shadowOffset: { width: 0, height: 2 },
+                          shadowOpacity: 0.2,
+                          shadowRadius: 4,
+                        }}
+                      >
+                        <Text style={{ fontSize: 16 }}>{item.icon}</Text>
+                      </View>
+                    </View>
+                    <View style={{ padding: 16 }}>
+                      <Text
+                        style={{
+                          fontSize: 16,
+                          fontWeight: "700",
+                          color: "#FFFFFF",
+                          marginBottom: 4,
+                        }}
+                      >
+                        {item.title}
+                      </Text>
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          color: "rgba(255, 255, 255, 0.7)",
+                          lineHeight: 16,
+                        }}
+                      >
+                        {item.description}
+                      </Text>
+                    </View>
+                  </GlassContainer>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
 
+          {/* Recent Updates */}
           <View
-            style={{
-              backgroundColor: colors.card,
-              borderRadius: 16,
-              padding: 16,
-              marginBottom: 24,
-            }}
+            style={{ paddingHorizontal: 24, marginTop: 24, paddingBottom: 32 }}
           >
-            <Text style={{ color: colors.text, fontSize: 16, marginBottom: 8 }}>
-              Park Renovation Complete
-            </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-              Central Park renovation has been completed with new playground
-              equipment and walking paths.
-            </Text>
             <Text
               style={{
-                color: colors.accent,
-                fontSize: 12,
-                marginTop: 8,
-                fontWeight: "500",
+                fontSize: 20,
+                fontWeight: "700",
+                color: "#FFFFFF",
+                marginBottom: 16,
+                textShadowColor: "rgba(0, 0, 0, 0.3)",
+                textShadowOffset: { width: 0, height: 2 },
+                textShadowRadius: 4,
               }}
             >
-              1 day ago
+              Recent Updates
             </Text>
+
+            <GlassContainer intensity={50} style={{ marginBottom: 16 }}>
+              <Text
+                style={{
+                  color: "#FFFFFF",
+                  fontSize: 16,
+                  fontWeight: "600",
+                  marginBottom: 8,
+                }}
+              >
+                New Traffic Signal Installed
+              </Text>
+              <Text
+                style={{
+                  color: "rgba(255, 255, 255, 0.7)",
+                  fontSize: 14,
+                  lineHeight: 20,
+                }}
+              >
+                The new traffic signal at Main Street intersection is now
+                operational, improving traffic flow and safety.
+              </Text>
+              <Text
+                style={{
+                  color: "rgba(168, 230, 207, 1)",
+                  fontSize: 12,
+                  marginTop: 8,
+                  fontWeight: "600",
+                }}
+              >
+                ✓ 2 hours ago
+              </Text>
+            </GlassContainer>
+
+            <GlassContainer intensity={50}>
+              <Text
+                style={{
+                  color: "#FFFFFF",
+                  fontSize: 16,
+                  fontWeight: "600",
+                  marginBottom: 8,
+                }}
+              >
+                Park Renovation Complete
+              </Text>
+              <Text
+                style={{
+                  color: "rgba(255, 255, 255, 0.7)",
+                  fontSize: 14,
+                  lineHeight: 20,
+                }}
+              >
+                Central Park renovation has been completed with new playground
+                equipment and walking paths.
+              </Text>
+              <Text
+                style={{
+                  color: "rgba(168, 230, 207, 1)",
+                  fontSize: 12,
+                  marginTop: 8,
+                  fontWeight: "600",
+                }}
+              >
+                ✓ 1 day ago
+              </Text>
+            </GlassContainer>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </SafeAreaView>
     </SafeAreaView>
   );
 };

@@ -1,7 +1,7 @@
 import { ClerkProvider } from "@clerk/clerk-expo";
 import * as NavigationBar from "expo-navigation-bar";
-import { Stack } from "expo-router";
-import React, { useEffect } from "react";
+import { Stack, useRootNavigationState, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { getThemeColors } from "../constants/Colors";
 import { ClerkAuthProvider } from "../contexts/ClerkAuthContext";
@@ -12,7 +12,6 @@ import NotificationManager, {
   addNotificationReceivedListener,
   addNotificationResponseReceivedListener,
 } from "../lib/NotificationService";
-import { router } from "expo-router";
 
 const NavigationBarManager = () => {
   const { isDark } = useTheme();
@@ -28,6 +27,18 @@ const NavigationBarManager = () => {
 };
 
 const NotificationManager_Component = () => {
+  const router = useRouter();
+  const rootNavigationState = useRootNavigationState();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    if (!rootNavigationState?.key) return;
+
+    router.push(pendingHref as any);
+    setPendingHref(null);
+  }, [pendingHref, rootNavigationState?.key, router]);
+
   useEffect(() => {
     // Initialize notification service
     const initializeNotifications = async () => {
@@ -50,12 +61,20 @@ const NotificationManager_Component = () => {
         // Handle notification tap - navigate based on notification data
         const data = response.notification.request.content.data;
 
+        const navigate = (href: string) => {
+          if (rootNavigationState?.key) {
+            router.push(href as any);
+          } else {
+            setPendingHref(href);
+          }
+        };
+
         if (data?.type === "complaint_update" && data?.complaintId) {
-          router.push(`/complaint-details?id=${data.complaintId}`);
+          navigate(`/complaint-details?id=${data.complaintId}`);
         } else if (data?.type === "complaint_followup" && data?.complaintId) {
-          router.push(`/my-complaints`);
+          navigate(`/my-complaints`);
         } else if (data?.type === "emergency") {
-          router.push("/dashboard");
+          navigate("/dashboard");
         }
       }
     );
@@ -82,6 +101,7 @@ const _layout = () => {
               <Stack.Screen name="index" />
               <Stack.Screen name="clerk-login" />
               <Stack.Screen name="clerk-signup" />
+              <Stack.Screen name="oauth-native-callback" />
               <Stack.Screen name="dashboard" />
               <Stack.Screen name="new-complaint" />
               <Stack.Screen name="my-complaints" />

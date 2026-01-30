@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../contexts/ThemeContext";
+import { GradientBlob } from "../components/GradientBlob";
 import NotificationManager from "../lib/NotificationService";
 import { UserService } from "../lib/userService";
 import ToastService from "../services/ToastService";
@@ -55,8 +56,8 @@ const ClerkSignup = () => {
           );
         }, 2000);
 
-        // Navigate to dashboard after successful OAuth signup
-        router.push("/dashboard");
+        // Navigate to home page after successful OAuth signup
+        router.replace("/");
       }
     } catch (error: any) {
       console.error(`❌ Google sign up error:`, error);
@@ -191,7 +192,7 @@ const ClerkSignup = () => {
         ToastService.success({
           title: "Account Created Successfully! 🎉",
           message: `Welcome ${firstName}! Your account has been created and verified. Tap to sign in.`,
-          onPress: () => router.push("./clerk-login"),
+          onPress: () => router.push("/clerk-login"),
         });
 
         // Send welcome notification for new user
@@ -215,10 +216,26 @@ const ClerkSignup = () => {
 
   if (pendingVerification) {
     return (
-      <SafeAreaView className={`flex-1 ${isDark ? "bg-gray-900" : "bg-white"}`}>
-        <StatusBar
-          barStyle={isDark ? "light-content" : "dark-content"}
-          backgroundColor={isDark ? "#111827" : "#ffffff"}
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+        <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+        <GradientBlob
+          size={300}
+          colors={["#B19CD9", "#8B7FC7"]}
+          style={{ top: -80, right: -100 }}
+          blur
+        />
+        <GradientBlob
+          size={280}
+          colors={["#64B5F6", "#42A5F5"]}
+          style={{ top: 250, left: -100 }}
+          blur
+        />
+        <GradientBlob
+          size={260}
+          colors={["#A8E6CF", "#56C596"]}
+          style={{ bottom: 100, right: -80 }}
+          blur
         />
 
         <ScrollView
@@ -229,22 +246,30 @@ const ClerkSignup = () => {
           {/* Header */}
           <View className="items-center pt-16 pb-8">
             <View
-              className={`w-20 h-20 ${isDark ? "bg-blue-900" : "bg-blue-100"} rounded-full items-center justify-center mb-4`}
+              className={`w-20 h-20 ${
+                isDark ? "bg-blue-900" : "bg-blue-100"
+              } rounded-full items-center justify-center mb-4`}
             >
               <Text
-                className={`${isDark ? "text-blue-400" : "text-blue-600"} text-3xl`}
+                className={`${
+                  isDark ? "text-blue-400" : "text-blue-600"
+                } text-3xl`}
               >
                 📧
               </Text>
             </View>
 
             <Text
-              className={`${isDark ? "text-white" : "text-gray-800"} text-2xl font-bold mb-2`}
+              className={`${
+                isDark ? "text-white" : "text-gray-800"
+              } text-2xl font-bold mb-2`}
             >
               Verify Your Email
             </Text>
             <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-500"} text-center text-base px-8`}
+              className={`${
+                isDark ? "text-gray-400" : "text-gray-500"
+              } text-center text-base px-8`}
             >
               Enter the verification code sent to {email}
             </Text>
@@ -254,12 +279,18 @@ const ClerkSignup = () => {
           <View className="px-6 flex-1">
             <View className="mb-6">
               <Text
-                className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+                className={`${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                } text-base font-medium mb-2`}
               >
                 Verification Code
               </Text>
               <TextInput
-                className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+                className={`border ${
+                  isDark
+                    ? "border-gray-600 bg-gray-800 text-white"
+                    : "border-gray-300 bg-white text-gray-800"
+                } rounded-xl px-4 py-3`}
                 placeholder="Enter 6-digit code"
                 placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                 value={verificationCode}
@@ -276,8 +307,8 @@ const ClerkSignup = () => {
                     ? "bg-gray-600"
                     : "bg-gray-400"
                   : isDark
-                    ? "bg-blue-500"
-                    : "bg-blue-600"
+                  ? "bg-blue-500"
+                  : "bg-blue-600"
               } py-4 rounded-xl shadow-lg mb-6`}
               onPress={handleVerification}
               disabled={isSubmitting}
@@ -289,7 +320,9 @@ const ClerkSignup = () => {
 
             <TouchableOpacity onPress={() => setPendingVerification(false)}>
               <Text
-                className={`${isDark ? "text-blue-400" : "text-blue-600"} text-center`}
+                className={`${
+                  isDark ? "text-blue-400" : "text-blue-600"
+                } text-center`}
               >
                 Back to Sign Up
               </Text>
@@ -301,10 +334,26 @@ const ClerkSignup = () => {
   }
 
   return (
-    <SafeAreaView className={`flex-1 ${isDark ? "bg-gray-900" : "bg-white"}`}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#111827" : "#ffffff"}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
       />
 
       <ScrollView
@@ -319,29 +368,39 @@ const ClerkSignup = () => {
             onPress={() => router.back()}
           >
             <Text
-              className={`${isDark ? "text-blue-400" : "text-blue-600"} text-2xl`}
+              className={`${
+                isDark ? "text-blue-400" : "text-blue-600"
+              } text-2xl`}
             >
               ←
             </Text>
           </TouchableOpacity>
 
           <View
-            className={`w-20 h-20 ${isDark ? "bg-blue-900" : "bg-blue-100"} rounded-full items-center justify-center mb-4`}
+            className={`w-20 h-20 ${
+              isDark ? "bg-blue-900" : "bg-blue-100"
+            } rounded-full items-center justify-center mb-4`}
           >
             <Text
-              className={`${isDark ? "text-blue-400" : "text-blue-600"} text-3xl`}
+              className={`${
+                isDark ? "text-blue-400" : "text-blue-600"
+              } text-3xl`}
             >
               🏛️
             </Text>
           </View>
 
           <Text
-            className={`${isDark ? "text-white" : "text-gray-800"} text-2xl font-bold mb-2`}
+            className={`${
+              isDark ? "text-white" : "text-gray-800"
+            } text-2xl font-bold mb-2`}
           >
             Create Account
           </Text>
           <Text
-            className={`${isDark ? "text-gray-400" : "text-gray-500"} text-center text-base px-8`}
+            className={`${
+              isDark ? "text-gray-400" : "text-gray-500"
+            } text-center text-base px-8`}
           >
             Join CivicApp with secure Clerk authentication
           </Text>
@@ -353,12 +412,18 @@ const ClerkSignup = () => {
           <View className="flex-row mb-4">
             <View className="flex-1 mr-2">
               <Text
-                className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+                className={`${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                } text-base font-medium mb-2`}
               >
                 First Name
               </Text>
               <TextInput
-                className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+                className={`border ${
+                  isDark
+                    ? "border-gray-600 bg-gray-800 text-white"
+                    : "border-gray-300 bg-white text-gray-800"
+                } rounded-xl px-4 py-3`}
                 placeholder="First name"
                 placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                 value={firstName}
@@ -368,12 +433,18 @@ const ClerkSignup = () => {
             </View>
             <View className="flex-1 ml-2">
               <Text
-                className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+                className={`${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                } text-base font-medium mb-2`}
               >
                 Last Name
               </Text>
               <TextInput
-                className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+                className={`border ${
+                  isDark
+                    ? "border-gray-600 bg-gray-800 text-white"
+                    : "border-gray-300 bg-white text-gray-800"
+                } rounded-xl px-4 py-3`}
                 placeholder="Last name"
                 placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                 value={lastName}
@@ -386,12 +457,18 @@ const ClerkSignup = () => {
           {/* Email Input */}
           <View className="mb-4">
             <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+              className={`${
+                isDark ? "text-gray-300" : "text-gray-700"
+              } text-base font-medium mb-2`}
             >
               Email Address
             </Text>
             <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+              className={`border ${
+                isDark
+                  ? "border-gray-600 bg-gray-800 text-white"
+                  : "border-gray-300 bg-white text-gray-800"
+              } rounded-xl px-4 py-3`}
               placeholder="Enter your email"
               placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
               value={email}
@@ -405,12 +482,18 @@ const ClerkSignup = () => {
           {/* Phone Input (Optional) */}
           <View className="mb-4">
             <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+              className={`${
+                isDark ? "text-gray-300" : "text-gray-700"
+              } text-base font-medium mb-2`}
             >
               Phone Number (Optional)
             </Text>
             <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+              className={`border ${
+                isDark
+                  ? "border-gray-600 bg-gray-800 text-white"
+                  : "border-gray-300 bg-white text-gray-800"
+              } rounded-xl px-4 py-3`}
               placeholder="Enter your phone number"
               placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
               value={phone}
@@ -422,12 +505,18 @@ const ClerkSignup = () => {
           {/* Password Inputs */}
           <View className="mb-4">
             <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+              className={`${
+                isDark ? "text-gray-300" : "text-gray-700"
+              } text-base font-medium mb-2`}
             >
               Password
             </Text>
             <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+              className={`border ${
+                isDark
+                  ? "border-gray-600 bg-gray-800 text-white"
+                  : "border-gray-300 bg-white text-gray-800"
+              } rounded-xl px-4 py-3`}
               placeholder="Create a password"
               placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
               value={password}
@@ -439,12 +528,18 @@ const ClerkSignup = () => {
 
           <View className="mb-6">
             <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
+              className={`${
+                isDark ? "text-gray-300" : "text-gray-700"
+              } text-base font-medium mb-2`}
             >
               Confirm Password
             </Text>
             <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
+              className={`border ${
+                isDark
+                  ? "border-gray-600 bg-gray-800 text-white"
+                  : "border-gray-300 bg-white text-gray-800"
+              } rounded-xl px-4 py-3`}
               placeholder="Confirm your password"
               placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
               value={confirmPassword}
@@ -462,8 +557,8 @@ const ClerkSignup = () => {
                   ? "bg-gray-600"
                   : "bg-gray-400"
                 : isDark
-                  ? "bg-blue-500"
-                  : "bg-blue-600"
+                ? "bg-blue-500"
+                : "bg-blue-600"
             } py-4 rounded-xl shadow-lg mb-4`}
             onPress={handleSignup}
             disabled={isSubmitting}
@@ -476,7 +571,9 @@ const ClerkSignup = () => {
           {/* Divider */}
           <View className="flex-row items-center mb-4">
             <View
-              className={`flex-1 h-px ${isDark ? "bg-gray-600" : "bg-gray-300"}`}
+              className={`flex-1 h-px ${
+                isDark ? "bg-gray-600" : "bg-gray-300"
+              }`}
             />
             <Text
               className={`${isDark ? "text-gray-400" : "text-gray-500"} mx-4`}
@@ -484,13 +581,17 @@ const ClerkSignup = () => {
               or
             </Text>
             <View
-              className={`flex-1 h-px ${isDark ? "bg-gray-600" : "bg-gray-300"}`}
+              className={`flex-1 h-px ${
+                isDark ? "bg-gray-600" : "bg-gray-300"
+              }`}
             />
           </View>
 
           {/* Social Signup Button */}
           <TouchableOpacity
-            className={`${isDark ? "bg-green-600" : "bg-green-500"} py-4 rounded-xl mb-6 flex-row items-center justify-center`}
+            className={`${
+              isDark ? "bg-green-600" : "bg-green-500"
+            } py-4 rounded-xl mb-6 flex-row items-center justify-center`}
             onPress={handleGoogleSignup}
             disabled={isSubmitting}
           >
@@ -505,13 +606,17 @@ const ClerkSignup = () => {
           {/* Sign In Link */}
           <View className="flex-row justify-center items-center">
             <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-500"} text-base`}
+              className={`${
+                isDark ? "text-gray-400" : "text-gray-500"
+              } text-base`}
             >
               Already have an account?{" "}
             </Text>
-            <TouchableOpacity onPress={() => router.push("./clerk-login")}>
+            <TouchableOpacity onPress={() => router.push("/clerk-login")}>
               <Text
-                className={`${isDark ? "text-blue-400" : "text-blue-600"} font-semibold`}
+                className={`${
+                  isDark ? "text-blue-400" : "text-blue-600"
+                } font-semibold`}
               >
                 Sign In
               </Text>
@@ -522,7 +627,9 @@ const ClerkSignup = () => {
         {/* Footer */}
         <View className="mt-auto pb-8 px-6">
           <Text
-            className={`${isDark ? "text-gray-400" : "text-gray-500"} text-center text-sm`}
+            className={`${
+              isDark ? "text-gray-400" : "text-gray-500"
+            } text-center text-sm`}
           >
             Powered by Clerk Authentication & Supabase Database
           </Text>

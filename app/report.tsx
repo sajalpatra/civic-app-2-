@@ -1,11 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   ScrollView,
   Text,
@@ -19,8 +20,10 @@ import { getThemeColors } from "../constants/Colors";
 import { useClerkAuth } from "../contexts/ClerkAuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import ToastService from "../services/ToastService";
+import { verifyIssueWithGroq } from "../services/GroqIssueVerification";
 import { DatabaseService } from "../lib/database";
 import MapPicker from "./MapPicker";
+import { GradientBlob } from "../components/GradientBlob";
 
 interface ReportData {
   id: string;
@@ -109,16 +112,22 @@ const ReportScreen = () => {
             .join(" ");
           setAddress(
             addressStr ||
-              `${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}`
+              `${location.coords.latitude.toFixed(
+                4
+              )}, ${location.coords.longitude.toFixed(4)}`
           );
         } else {
           setAddress(
-            `${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}`
+            `${location.coords.latitude.toFixed(
+              4
+            )}, ${location.coords.longitude.toFixed(4)}`
           );
         }
       } catch (geocodeError) {
         setAddress(
-          `${location.coords.latitude.toFixed(4)}, ${location.coords.longitude.toFixed(4)}`
+          `${location.coords.latitude.toFixed(
+            4
+          )}, ${location.coords.longitude.toFixed(4)}`
         );
       }
     } catch (error: any) {
@@ -183,7 +192,7 @@ const ReportScreen = () => {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
+        quality: 0.6,
       });
 
       if (!result.canceled && result.assets[0]) {
@@ -214,7 +223,7 @@ const ReportScreen = () => {
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
+        quality: 0.6,
       });
 
       if (!result.canceled && result.assets[0]) {
@@ -270,21 +279,16 @@ const ReportScreen = () => {
     }
   };
 
-  const uploadToSecureStorage = async (uri: string): Promise<string> => {
-    // Simulate secure upload with presigned URLs
-    // In production, you'd get a presigned URL from your backend
-    try {
-      // Mock upload process
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+  const convertImageToDataUri = async (uri: string): Promise<string> => {
+    const base64 = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
 
-      // Store in secure store (simulation)
-      const secureId = `upload_${Date.now()}_${Math.random()}`;
-      await SecureStore.setItemAsync(secureId, uri);
+    const mimeType = uri.toLowerCase().includes(".png")
+      ? "image/png"
+      : "image/jpeg";
 
-      return `https://your-secure-bucket.com/${secureId}`;
-    } catch (error) {
-      throw new Error("Upload failed");
-    }
+    return `data:${mimeType};base64,${base64}`;
   };
 
   const submitReport = async () => {
@@ -309,12 +313,22 @@ const ReportScreen = () => {
         title: "Authentication Required",
         message: "Please log in to submit a report. Tap to go to login.",
         duration: 5000,
-        onPress: () => router.push("./clerk-login"),
+        onPress: () => router.push("/clerk-login"),
+      });
+      return;
+    }
+
+    if (photos.length === 0) {
+      ToastService.error({
+        title: "Photo Required",
+        message: "Please add a photo for AI verification before submitting.",
       });
       return;
     }
 
     setIsSubmitting(true);
+
+    ToastService.showLoading("Verifying photo with AI...");
 
     try {
       // Debug: Log user information
@@ -331,22 +345,142 @@ const ReportScreen = () => {
           title: "Authentication Error",
           message:
             "User ID not found. Please log out and log back in. Tap to go to login.",
-          onPress: () => router.push("./clerk-login"),
+          onPress: () => router.push("/clerk-login"),
         });
         return;
+      }
+
+      // Convert first photo and run AI verification (strict blocking)
+      let firstPhotoDataUri: string;
+      let verdict: {
+        approved: boolean;
+        category: string;
+        confidence: number;
+        reason: string;
+      };
+
+      try {
+        firstPhotoDataUri = await convertImageToDataUri(photos[0]);
+        console.log(
+          "🤖 Groq verify: first photo size (KB):",
+          Math.round(firstPhotoDataUri.length / 1024)
+        );
+        verdict = await verifyIssueWithGroq({
+          imageDataUri: firstPhotoDataUri,
+          allowedCategories: categories,
+          userDescription: description.trim(),
+        });
+        console.log("🤖 Groq verdict:", verdict);
+      } catch (aiError: any) {
+        console.error("❌ Groq verification failed:", aiError);
+        ToastService.hideLoading();
+        ToastService.error({
+          title: "AI Verification Error",
+          message:
+            aiError?.message || "AI verification failed. Please try again.",
+          duration: 6000,
+        });
+        return;
+      }
+
+      if (!verdict.approved) {
+        ToastService.hideLoading();
+
+        // Detect if rejection is due to description mismatch
+        const isMismatch =
+          verdict.reason &&
+          (verdict.reason.toLowerCase().includes("mismatch") ||
+            verdict.reason.toLowerCase().includes("does not match") ||
+            verdict.reason.toLowerCase().includes("described") ||
+            verdict.reason.toLowerCase().includes("but image shows"));
+
+        const alertTitle = isMismatch
+          ? "⚠️ Description Doesn't Match Image"
+          : "📸 Image Not Acceptable";
+        const alertMessage =
+          verdict.reason ||
+          "This photo does not look like a valid civic issue. Please take a clearer photo showing the problem.";
+
+        // Show alert popup for rejected images
+        Alert.alert(
+          alertTitle,
+          alertMessage,
+          [
+            {
+              text: isMismatch ? "Update Description" : "Retake Photo",
+              onPress: () => {
+                if (!isMismatch) {
+                  // Clear photos and let user retake
+                  setPhotos([]);
+                }
+                // If mismatch, just close - user can update description
+              },
+              style: "default",
+            },
+            {
+              text: isMismatch ? "Change Photo" : "Try Again",
+              onPress: () => {
+                if (isMismatch) {
+                  setPhotos([]);
+                }
+                // Just close the alert
+              },
+              style: isMismatch ? "destructive" : "cancel",
+            },
+          ],
+          { cancelable: false }
+        );
+        return;
+      }
+
+      // Warn if low confidence (image may not match description well)
+      if (verdict.confidence < 0.6 && description.trim().length > 0) {
+        ToastService.hideLoading();
+        ToastService.warning({
+          title: "⚠️ Uncertain Match",
+          message: `AI is ${Math.round(
+            verdict.confidence * 100
+          )}% confident. Please verify the image matches your description.`,
+          duration: 4000,
+        });
+        // Brief delay then continue
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        ToastService.showLoading("Uploading your report...");
+      }
+
+      // Auto-categorize based on AI verdict
+      if (verdict.category && verdict.category !== category) {
+        setCategory(verdict.category);
+
+        // Show notification about auto-categorization
+        setTimeout(() => {
+          ToastService.success({
+            title: "🤖 Auto-Categorized",
+            message: `AI detected this as: ${verdict.category}`,
+            duration: 3000,
+          });
+        }, 500);
+      }
+
+      ToastService.showLoading("Uploading your report...");
+
+      // Convert remaining photos for portable storage
+      const uploadedPhotos: string[] = [firstPhotoDataUri];
+      for (const photo of photos.slice(1)) {
+        uploadedPhotos.push(await convertImageToDataUri(photo));
       }
 
       // Prepare report data for database
       const reportData = {
         user_id: user.id, // Add the authenticated user's ID
-        title: `${category} Issue`, // Generate title from category
+        title: `${(verdict.category || category).trim()} Issue`, // Generate title from category
         description: description.trim(),
-        category,
+        category: (verdict.category || category).trim(),
         location_latitude: location?.coords?.latitude,
         location_longitude: location?.coords?.longitude,
         location_accuracy: location?.coords?.accuracy || undefined,
         address: address.trim(),
-        photos, // Will be uploaded to Supabase storage
+        photos: uploadedPhotos,
         audio_uri: audioUri || undefined,
         status: "submitted" as const,
         priority: "medium" as const, // Default priority
@@ -364,9 +498,11 @@ const ReportScreen = () => {
         setTimeout(() => {
           ToastService.info({
             title: "Track Your Report",
-            message: `Report ID: ${savedReport.id.slice(-8)}. Tap to track status.`,
+            message: `Report ID: ${savedReport.id.slice(
+              -8
+            )}. Tap to track status.`,
             duration: 6000,
-            onPress: () => router.push("./tracking"),
+            onPress: () => router.push("/tracking"),
           });
         }, 2000);
 
@@ -398,11 +534,13 @@ const ReportScreen = () => {
       }
     } catch (error) {
       console.error("Submit error:", error);
+      ToastService.hideLoading();
       ToastService.error({
         title: "Submission Failed",
         message: "Failed to submit report. Please try again.",
       });
     } finally {
+      ToastService.hideLoading();
       setIsSubmitting(false);
     }
   };
@@ -412,8 +550,27 @@ const ReportScreen = () => {
   };
 
   return (
-    <SafeAreaView className={`flex-1 ${isDark ? "bg-gray-900" : "bg-gray-50"}`}>
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
+      />
+
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View
           className={`${isDark ? "bg-gray-800" : "bg-blue-600"} pb-6 px-6 pt-2`}
@@ -431,10 +588,14 @@ const ReportScreen = () => {
         <View className="p-6">
           {/* Location Section */}
           <View
-            className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl p-4 mb-6 shadow-sm`}
+            className={`${
+              isDark ? "bg-gray-800" : "bg-white"
+            } rounded-xl p-4 mb-6 shadow-sm`}
           >
             <Text
-              className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-800"} mb-2`}
+              className={`text-lg font-semibold ${
+                isDark ? "text-white" : "text-gray-800"
+              } mb-2`}
             >
               📍 Location
             </Text>
@@ -442,7 +603,9 @@ const ReportScreen = () => {
               <View className="flex-row items-center">
                 <ActivityIndicator size="small" color="#3B82F6" />
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} ml-2`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } ml-2`}
                 >
                   Getting your location...
                 </Text>
@@ -450,13 +613,17 @@ const ReportScreen = () => {
             ) : (
               <View>
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} mb-2`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } mb-2`}
                 >
                   {address}
                 </Text>
                 {location && (
                   <Text
-                    className={`${isDark ? "text-gray-400" : "text-gray-500"} text-sm`}
+                    className={`${
+                      isDark ? "text-gray-400" : "text-gray-500"
+                    } text-sm`}
                   >
                     Accuracy: ±{Math.round(location.coords.accuracy || 0)}m
                   </Text>
@@ -489,12 +656,18 @@ const ReportScreen = () => {
             {/* Manual Address Input - Always visible as alternative */}
             <View className="mt-4 pt-4 border-t border-gray-200">
               <Text
-                className={`text-sm font-medium ${isDark ? "text-gray-300" : "text-gray-700"} mb-2`}
+                className={`text-sm font-medium ${
+                  isDark ? "text-gray-300" : "text-gray-700"
+                } mb-2`}
               >
                 Or enter your location manually:
               </Text>
               <TextInput
-                className={`${isDark ? "bg-gray-700 text-white border-gray-600" : "bg-gray-50 text-gray-800 border-gray-300"} border rounded-lg px-3 py-2`}
+                className={`${
+                  isDark
+                    ? "bg-gray-700 text-white border-gray-600"
+                    : "bg-gray-50 text-gray-800 border-gray-300"
+                } border rounded-lg px-3 py-2`}
                 placeholder="Enter street address, city, or landmark"
                 placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                 value={manualAddress}
@@ -510,7 +683,9 @@ const ReportScreen = () => {
                 numberOfLines={2}
               />
               <Text
-                className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"} mt-1`}
+                className={`text-xs ${
+                  isDark ? "text-gray-400" : "text-gray-500"
+                } mt-1`}
               >
                 Example: "123 Main St, City" or "Near City Hall"
               </Text>
@@ -519,10 +694,14 @@ const ReportScreen = () => {
 
           {/* Category Selection */}
           <View
-            className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl p-4 mb-6 shadow-sm`}
+            className={`${
+              isDark ? "bg-gray-800" : "bg-white"
+            } rounded-xl p-4 mb-6 shadow-sm`}
           >
             <Text
-              className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-800"} mb-3`}
+              className={`text-lg font-semibold ${
+                isDark ? "text-white" : "text-gray-800"
+              } mb-3`}
             >
               🗂 Category
             </Text>
@@ -537,8 +716,8 @@ const ReportScreen = () => {
                         ? "bg-blue-500"
                         : "bg-blue-600"
                       : isDark
-                        ? "bg-gray-700"
-                        : "bg-gray-200"
+                      ? "bg-gray-700"
+                      : "bg-gray-200"
                   }`}
                 >
                   <Text
@@ -546,8 +725,8 @@ const ReportScreen = () => {
                       category === cat
                         ? "text-white"
                         : isDark
-                          ? "text-gray-300"
-                          : "text-gray-700"
+                        ? "text-gray-300"
+                        : "text-gray-700"
                     } font-medium`}
                   >
                     {cat}
@@ -559,15 +738,23 @@ const ReportScreen = () => {
 
           {/* Description */}
           <View
-            className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl p-4 mb-6 shadow-sm`}
+            className={`${
+              isDark ? "bg-gray-800" : "bg-white"
+            } rounded-xl p-4 mb-6 shadow-sm`}
           >
             <Text
-              className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-800"} mb-3`}
+              className={`text-lg font-semibold ${
+                isDark ? "text-white" : "text-gray-800"
+              } mb-3`}
             >
               📝 Describe the Issue
             </Text>
             <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-700 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-lg p-3 h-24`}
+              className={`border ${
+                isDark
+                  ? "border-gray-600 bg-gray-700 text-white"
+                  : "border-gray-300 bg-white text-gray-800"
+              } rounded-lg p-3 h-24`}
               placeholder="What's the problem? Be specific about what you observed..."
               placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
               multiline
@@ -579,12 +766,16 @@ const ReportScreen = () => {
 
           {/* Photos Section */}
           <View
-            className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl p-4 mb-6 shadow-sm`}
+            className={`${
+              isDark ? "bg-gray-800" : "bg-white"
+            } rounded-xl p-4 mb-6 shadow-sm`}
           >
             <View className="flex-row items-center mb-3">
               <AppIcon icon="camera" size={20} />
               <Text
-                className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-800"} ml-2`}
+                className={`text-lg font-semibold ${
+                  isDark ? "text-white" : "text-gray-800"
+                } ml-2`}
               >
                 Add Photos
               </Text>
@@ -593,14 +784,18 @@ const ReportScreen = () => {
             <View className="flex-row mb-4">
               <TouchableOpacity
                 onPress={takePhoto}
-                className={`${isDark ? "bg-blue-500" : "bg-blue-600"} flex-1 mr-2 p-3 rounded-lg items-center`}
+                className={`${
+                  isDark ? "bg-blue-500" : "bg-blue-600"
+                } flex-1 mr-2 p-3 rounded-lg items-center`}
               >
                 <AppIcon icon="camera" size={16} color="white" />
                 <Text className="text-white font-medium ml-2">Take Photo</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={pickImage}
-                className={`${isDark ? "bg-gray-600" : "bg-gray-600"} flex-1 ml-2 p-3 rounded-lg items-center`}
+                className={`${
+                  isDark ? "bg-gray-600" : "bg-gray-600"
+                } flex-1 ml-2 p-3 rounded-lg items-center`}
               >
                 <Text className="text-white font-medium">🖼 Choose Photo</Text>
               </TouchableOpacity>
@@ -628,12 +823,16 @@ const ReportScreen = () => {
 
           {/* Voice Note Section */}
           <View
-            className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-xl p-4 mb-6 shadow-sm`}
+            className={`${
+              isDark ? "bg-gray-800" : "bg-white"
+            } rounded-xl p-4 mb-6 shadow-sm`}
           >
             <View className="flex-row items-center mb-3">
               <AppIcon icon="microphone" size={20} />
               <Text
-                className={`text-lg font-semibold ${isDark ? "text-white" : "text-gray-800"} ml-2`}
+                className={`text-lg font-semibold ${
+                  isDark ? "text-white" : "text-gray-800"
+                } ml-2`}
               >
                 Voice Note (Optional)
               </Text>
@@ -648,8 +847,8 @@ const ReportScreen = () => {
                       ? "bg-red-500"
                       : "bg-red-600"
                     : isDark
-                      ? "bg-green-500"
-                      : "bg-green-600"
+                    ? "bg-green-500"
+                    : "bg-green-600"
                 } flex-1 p-3 rounded-lg items-center mr-3`}
               >
                 <View className="flex-row items-center">
@@ -667,7 +866,9 @@ const ReportScreen = () => {
               {audioUri && (
                 <TouchableOpacity
                   onPress={() => setAudioUri(null)}
-                  className={`${isDark ? "bg-gray-600" : "bg-gray-600"} p-3 rounded-lg`}
+                  className={`${
+                    isDark ? "bg-gray-600" : "bg-gray-600"
+                  } p-3 rounded-lg`}
                 >
                   <Text className="text-white">🗑</Text>
                 </TouchableOpacity>
@@ -676,7 +877,9 @@ const ReportScreen = () => {
 
             {audioUri && (
               <Text
-                className={`${isDark ? "text-green-400" : "text-green-600"} mt-2 text-center`}
+                className={`${
+                  isDark ? "text-green-400" : "text-green-600"
+                } mt-2 text-center`}
               >
                 ✅ Voice note recorded
               </Text>
@@ -693,8 +896,8 @@ const ReportScreen = () => {
                   ? "bg-gray-600"
                   : "bg-gray-400"
                 : isDark
-                  ? "bg-blue-500"
-                  : "bg-blue-600"
+                ? "bg-blue-500"
+                : "bg-blue-600"
             } p-4 rounded-xl items-center shadow-md`}
           >
             {isSubmitting ? (
@@ -712,7 +915,9 @@ const ReportScreen = () => {
           </TouchableOpacity>
 
           <Text
-            className={`${isDark ? "text-gray-400" : "text-gray-500"} text-center mt-4 text-sm`}
+            className={`${
+              isDark ? "text-gray-400" : "text-gray-500"
+            } text-center mt-4 text-sm`}
           >
             Your report will be reviewed and assigned to the relevant department
           </Text>
