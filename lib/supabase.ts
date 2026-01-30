@@ -1,17 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 
 // Get Supabase configuration from environment variables
-const supabaseUrl =
-  process.env.EXPO_PUBLIC_SUPABASE_URL ||
-  "https://csdivocqvqjsdishrjct.supabase.co";
-const supabaseAnonKey =
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzZGl2b2NxdnFqc2Rpc2hyamN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTcxNTkxMTksImV4cCI6MjA3MjczNTExOX0.ze9dGozSNuETBiMXVd-dD6hqiAPwHDPacBcCq_IF-II";
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
 
-// Service role key for admin operations (bypasses RLS)
-const supabaseServiceRoleKey =
-  process.env.EXPO_PUBLIC_SUPABASE_SERVICE_ROLE_KEY ||
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzZGl2b2NxdnFqc2Rpc2hyamN0Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc1NzE1OTExOSwiZXhwIjoyMDcyNzM1MTE5fQ.WZFg2tPa4xODG3JrHNfJCWwu3R0q_3bQWoOWM1v_-Mo";
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error(
+    "Missing Supabase environment variables. Please check your .env file."
+  );
+}
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
@@ -21,13 +18,9 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
-// Service role client for admin operations (bypasses RLS)
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-});
+// WARNING: Service role operations should be moved to a secure backend API
+// NEVER expose service role keys in a mobile app - they bypass all RLS policies
+// For now, this is removed for security. Implement admin operations via a backend service.
 
 // Database types
 export interface Report {

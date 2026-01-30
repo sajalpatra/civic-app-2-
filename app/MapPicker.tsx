@@ -273,7 +273,7 @@ export default function MapPicker({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#0a0a1a",
   },
   header: {
     flexDirection: "row",
@@ -282,9 +282,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     paddingTop: 48,
-    backgroundColor: "#fff",
+    backgroundColor: "#1a1a2e",
     borderBottomWidth: 1,
-    borderBottomColor: "#e5e7eb",
+    borderBottomColor: "#2a2a3e",
   },
   headerButton: {
     paddingHorizontal: 8,

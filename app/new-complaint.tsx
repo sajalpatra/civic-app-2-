@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   ScrollView,
   Text,
@@ -13,8 +14,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { UserAvatar } from "../components/UserAvatar";
+import { GradientBlob } from "../components/GradientBlob";
 import ToastService from "../services/ToastService";
+import { verifyIssueWithGroq } from "../services/GroqIssueVerification";
 import NotificationManager from "../lib/NotificationService";
 import { DatabaseService } from "../lib/database";
 import { useClerkAuth } from "../contexts/ClerkAuthContext";
@@ -100,8 +104,9 @@ const NewComplaint = () => {
 
       if (reverseGeocode.length > 0) {
         const addr = reverseGeocode[0];
-        const fullAddress =
-          `${addr.street || ""} ${addr.streetNumber || ""}, ${addr.city || ""}, ${addr.region || ""}`.trim();
+        const fullAddress = `${addr.street || ""} ${addr.streetNumber || ""}, ${
+          addr.city || ""
+        }, ${addr.region || ""}`.trim();
         setAddress(fullAddress);
       }
 
@@ -161,7 +166,7 @@ const NewComplaint = () => {
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
+        quality: 0.6,
       });
 
       if (!result.canceled && result.assets[0]) {
@@ -186,7 +191,7 @@ const NewComplaint = () => {
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
         aspect: [4, 3],
-        quality: 0.8,
+        quality: 0.6,
       });
 
       if (!result.canceled && result.assets[0]) {
@@ -286,6 +291,11 @@ const NewComplaint = () => {
       return;
     }
 
+    if (photos.length === 0) {
+      ToastService.validationError("Please add a photo for AI verification");
+      return;
+    }
+
     if (!location) {
       ToastService.validationError("Please wait for location to be detected");
       return;
@@ -296,12 +306,126 @@ const NewComplaint = () => {
 
       const reportId = `complaint_${Date.now()}`;
 
+      // AI verify (strict blocking) using the FIRST photo
+      ToastService.showLoading("Verifying photo with AI...");
+
+      let firstPhotoDataUri: string;
+      let verdict: {
+        approved: boolean;
+        category: string;
+        confidence: number;
+        reason: string;
+      };
+
+      try {
+        firstPhotoDataUri = await uploadToSecureStorage(photos[0]);
+        console.log(
+          "🤖 Groq verify: first photo size (KB):",
+          Math.round(firstPhotoDataUri.length / 1024)
+        );
+        verdict = await verifyIssueWithGroq({
+          imageDataUri: firstPhotoDataUri,
+          allowedCategories: categories,
+          userDescription: description.trim(),
+        });
+        console.log("🤖 Groq verdict:", verdict);
+      } catch (aiError: any) {
+        console.error("❌ Groq verification failed:", aiError);
+        ToastService.hideLoading();
+        ToastService.error({
+          title: "AI Verification Error",
+          message:
+            aiError?.message || "AI verification failed. Please try again.",
+          duration: 6000,
+        });
+        return;
+      }
+
+      if (!verdict.approved) {
+        ToastService.hideLoading();
+
+        // Detect if rejection is due to description mismatch
+        const isMismatch =
+          verdict.reason &&
+          (verdict.reason.toLowerCase().includes("mismatch") ||
+            verdict.reason.toLowerCase().includes("does not match") ||
+            verdict.reason.toLowerCase().includes("described") ||
+            verdict.reason.toLowerCase().includes("but image shows"));
+
+        const alertTitle = isMismatch
+          ? "⚠️ Description Doesn't Match Image"
+          : "📸 Image Not Acceptable";
+        const alertMessage =
+          verdict.reason ||
+          "This photo does not look like a valid civic issue. Please take a clearer photo showing the problem.";
+
+        // Show alert popup for rejected images
+        Alert.alert(
+          alertTitle,
+          alertMessage,
+          [
+            {
+              text: isMismatch ? "Update Description" : "Retake Photo",
+              onPress: () => {
+                if (!isMismatch) {
+                  // Clear photos and let user retake
+                  setPhotos([]);
+                }
+                // If mismatch, just close - user can update description
+              },
+              style: "default",
+            },
+            {
+              text: isMismatch ? "Change Photo" : "Try Again",
+              onPress: () => {
+                if (isMismatch) {
+                  setPhotos([]);
+                }
+                // Just close the alert
+              },
+              style: isMismatch ? "destructive" : "cancel",
+            },
+          ],
+          { cancelable: false }
+        );
+        return;
+      }
+
+      // Warn if low confidence (image may not match description well)
+      if (verdict.confidence < 0.6 && description.trim().length > 0) {
+        ToastService.hideLoading();
+        ToastService.warning({
+          title: "⚠️ Uncertain Match",
+          message: `AI is ${Math.round(
+            verdict.confidence * 100
+          )}% confident. Please verify the image matches your description.`,
+          duration: 4000,
+        });
+        // Brief delay then continue
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        ToastService.showLoading("Uploading your report...");
+      }
+
+      // Auto-categorize based on AI verdict
+      if (verdict.category && verdict.category !== category) {
+        setCategory(verdict.category);
+
+        // Show notification about auto-categorization
+        setTimeout(() => {
+          ToastService.success({
+            title: "🤖 Auto-Categorized",
+            message: `AI detected this as: ${verdict.category}`,
+            duration: 3000,
+          });
+        }, 500);
+      }
+
       // Show upload progress
       ToastService.showLoading("Uploading your report...");
 
-      // Upload photos securely
-      const uploadedPhotos = [];
-      for (const photo of photos) {
+      // Convert photos to base64 for DB storage
+      const uploadedPhotos: string[] = [firstPhotoDataUri];
+      for (const photo of photos.slice(1)) {
         const secureUrl = await uploadToSecureStorage(photo);
         uploadedPhotos.push(secureUrl);
       }
@@ -315,7 +439,9 @@ const NewComplaint = () => {
       // Prepare report data for database
       const reportData = {
         user_id: user?.id || "anonymous",
-        title: `${category}: ${description.substring(0, 100)}${description.length > 100 ? "..." : ""}`,
+        title: `${category}: ${description.substring(0, 100)}${
+          description.length > 100 ? "..." : ""
+        }`,
         description: description.trim(),
         category: category.toLowerCase(),
         location_latitude: location.coords.latitude,
@@ -354,7 +480,10 @@ const NewComplaint = () => {
         // Send confirmation notification
         await NotificationManager.notifyGeneral(
           "📋 Complaint Submitted Successfully",
-          `Your complaint "${description.substring(0, 50)}..." has been submitted and assigned ID: ${savedReport.id}`
+          `Your complaint "${description.substring(
+            0,
+            50
+          )}..." has been submitted and assigned ID: ${savedReport.id}`
         );
 
         // Schedule follow-up reminder in 3 days
@@ -441,8 +570,27 @@ const NewComplaint = () => {
   };
 
   return (
-    <View className="flex-1 bg-gray-50">
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
+      />
+
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View className="bg-blue-600 pt-12 pb-6 px-6">
           <View className="flex-row items-center justify-between">
@@ -680,7 +828,7 @@ const NewComplaint = () => {
             : undefined
         }
       />
-    </View>
+    </SafeAreaView>
   );
 };
 

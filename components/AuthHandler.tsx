@@ -16,9 +16,9 @@ export const AuthHandler: React.FC = () => {
 
     try {
       if (isSignedIn && sessionId) {
-        // Authentication successful, navigate to dashboard
-        console.log("✅ Authentication successful, navigating to dashboard");
-        router.replace("/dashboard");
+        // Authentication successful, navigate to home page
+        console.log("✅ Authentication successful, navigating to home page");
+        router.replace("/");
       } else {
         // Not authenticated, go back to login
         console.log("❌ Authentication failed, redirecting to login");

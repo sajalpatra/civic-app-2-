@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppIcon } from "../components/IconComponent";
+import { GradientBlob } from "../components/GradientBlob";
 import { getThemeColors } from "../constants/Colors";
 import { useClerkAuth } from "../contexts/ClerkAuthContext";
 import { useTheme } from "../contexts/ThemeContext";
@@ -76,20 +77,26 @@ const Profile = () => {
       console.log(
         "User metadata profile_image:",
         user.user_metadata?.profile_image
-          ? `${user.user_metadata.profile_image.substring(0, 50)}... (${user.user_metadata.profile_image.length} chars)`
+          ? `${user.user_metadata.profile_image.substring(0, 50)}... (${
+              user.user_metadata.profile_image.length
+            } chars)`
           : "Not available"
       );
 
       console.log(
         "User imageUrl:",
         user.imageUrl
-          ? `${user.imageUrl.substring(0, 50)}... (${user.imageUrl.length} chars)`
+          ? `${user.imageUrl.substring(0, 50)}... (${
+              user.imageUrl.length
+            } chars)`
           : "Not available"
       );
       console.log(
         "Current editData profileImage:",
         editData.profileImage
-          ? `${editData.profileImage.substring(0, 50)}... (${editData.profileImage.length} chars)`
+          ? `${editData.profileImage.substring(0, 50)}... (${
+              editData.profileImage.length
+            } chars)`
           : "Not available"
       );
       // console.log(
@@ -392,7 +399,7 @@ const Profile = () => {
           message: "Please wait",
         });
         await signOut();
-        router.push("./");
+        router.push("/");
       },
     });
   };
@@ -446,10 +453,26 @@ const Profile = () => {
   ];
 
   return (
-    <SafeAreaView className={`flex-1 ${isDark ? "bg-gray-800" : "bg-gray-50"}`}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={colors.header}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
       />
 
       {/* Header */}
@@ -459,7 +482,9 @@ const Profile = () => {
         <View className="flex-row items-center">
           <TouchableOpacity
             onPress={() => router.back()}
-            className={`mr-4 p-2 rounded-full ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
+            className={`mr-4 p-2 rounded-full ${
+              isDark ? "bg-gray-700" : "bg-gray-100"
+            }`}
           >
             <Text
               className={`text-xl ${isDark ? "text-white" : "text-gray-800"}`}
@@ -468,7 +493,9 @@ const Profile = () => {
             </Text>
           </TouchableOpacity>
           <Text
-            className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-800"}`}
+            className={`text-2xl font-bold ${
+              isDark ? "text-white" : "text-gray-800"
+            }`}
           >
             Profile
           </Text>
@@ -478,11 +505,15 @@ const Profile = () => {
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         {/* Profile Header */}
         <View
-          className={`${isDark ? "bg-gray-800" : "bg-white"} mx-6 mt-6 rounded-2xl p-6 shadow-md items-center`}
+          className={`${
+            isDark ? "bg-gray-800" : "bg-white"
+          } mx-6 mt-6 rounded-2xl p-6 shadow-md items-center`}
         >
           <TouchableOpacity
             onPress={handleChangePhoto}
-            className={`w-20 h-20 ${isDark ? "bg-blue-900" : "bg-blue-100"} rounded-full items-center justify-center mb-4 overflow-hidden`}
+            className={`w-20 h-20 ${
+              isDark ? "bg-blue-900" : "bg-blue-100"
+            } rounded-full items-center justify-center mb-4 overflow-hidden`}
           >
             {editData.profileImage ||
             user?.user_metadata?.profile_image ||
@@ -516,7 +547,9 @@ const Profile = () => {
             )}
           </TouchableOpacity>
           <Text
-            className={`text-2xl font-bold ${isDark ? "text-white" : "text-gray-800"} mb-1`}
+            className={`text-2xl font-bold ${
+              isDark ? "text-white" : "text-gray-800"
+            } mb-1`}
           >
             {editData.fullName ||
               user?.firstName + " " + user?.lastName ||
@@ -539,16 +572,16 @@ const Profile = () => {
             {loading
               ? "..."
               : userStats.memberSince
-                ? new Date(userStats.memberSince).toLocaleDateString("en-US", {
-                    month: "long",
-                    year: "numeric",
-                  })
-                : user?.created_at
-                  ? new Date(user.created_at).toLocaleDateString("en-US", {
-                      month: "long",
-                      year: "numeric",
-                    })
-                  : "Unknown"}
+              ? new Date(userStats.memberSince).toLocaleDateString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                })
+              : user?.created_at
+              ? new Date(user.created_at).toLocaleDateString("en-US", {
+                  month: "long",
+                  year: "numeric",
+                })
+              : "Unknown"}
           </Text>
 
           <TouchableOpacity
@@ -561,21 +594,35 @@ const Profile = () => {
 
         {/* Profile Stats */}
         <View
-          className={`mx-6 mt-6 ${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-md`}
+          className={`mx-6 mt-6 ${
+            isDark ? "bg-gray-800" : "bg-white"
+          } rounded-2xl p-6 shadow-md`}
         >
           <View className="flex-row justify-between items-center mb-4">
             <Text
-              className={`text-lg font-bold ${isDark ? "text-white" : "text-gray-800"}`}
+              className={`text-lg font-bold ${
+                isDark ? "text-white" : "text-gray-800"
+              }`}
             >
               Your Impact
             </Text>
             <TouchableOpacity
               onPress={handleRefreshStats}
               disabled={loading}
-              className={`px-3 py-1 rounded-lg ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
+              className={`px-3 py-1 rounded-lg ${
+                isDark ? "bg-gray-700" : "bg-gray-100"
+              }`}
             >
               <Text
-                className={`text-sm ${loading ? (isDark ? "text-gray-500" : "text-gray-400") : isDark ? "text-blue-400" : "text-blue-600"}`}
+                className={`text-sm ${
+                  loading
+                    ? isDark
+                      ? "text-gray-500"
+                      : "text-gray-400"
+                    : isDark
+                    ? "text-blue-400"
+                    : "text-blue-600"
+                }`}
               >
                 {loading ? "Updating..." : "🔄 Refresh"}
               </Text>
@@ -586,12 +633,16 @@ const Profile = () => {
               <View key={index} className="w-1/2 items-center mb-4">
                 <AppIcon icon={stat.iconName} size={28} color={colors.accent} />
                 <Text
-                  className={`text-xl font-bold ${isDark ? "text-white" : "text-gray-800"}`}
+                  className={`text-xl font-bold ${
+                    isDark ? "text-white" : "text-gray-800"
+                  }`}
                 >
                   {stat.value}
                 </Text>
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm text-center`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm text-center`}
                 >
                   {stat.label}
                 </Text>
@@ -603,12 +654,16 @@ const Profile = () => {
         {/* Debug Info - Remove in production */}
         {__DEV__ && (
           <View
-            className={`mx-6 mt-6 ${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-md`}
+            className={`mx-6 mt-6 ${
+              isDark ? "bg-gray-800" : "bg-white"
+            } rounded-2xl p-6 shadow-md`}
           >
             <View className="flex-row items-center mb-4">
               <AppIcon icon="settings" size={20} color={colors.text} />
               <Text
-                className={`text-lg font-bold ${isDark ? "text-white" : "text-gray-800"} ml-2`}
+                className={`text-lg font-bold ${
+                  isDark ? "text-white" : "text-gray-800"
+                } ml-2`}
               >
                 Debug Information
               </Text>
@@ -616,7 +671,9 @@ const Profile = () => {
 
             {/* User Info */}
             <View
-              className={`${isDark ? "bg-gray-700" : "bg-gray-50"} rounded-lg p-4 mb-4`}
+              className={`${
+                isDark ? "bg-gray-700" : "bg-gray-50"
+              } rounded-lg p-4 mb-4`}
             >
               <View className="flex-row items-center mb-2">
                 <AppIcon
@@ -625,31 +682,41 @@ const Profile = () => {
                   color={isDark ? "#60a5fa" : "#2563eb"}
                 />
                 <Text
-                  className={`font-semibold ${isDark ? "text-blue-400" : "text-blue-600"} ml-2`}
+                  className={`font-semibold ${
+                    isDark ? "text-blue-400" : "text-blue-600"
+                  } ml-2`}
                 >
                   User Details
                 </Text>
               </View>
               <View className="flex-row justify-between items-center mb-1">
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm`}
                 >
                   User ID:
                 </Text>
                 <Text
-                  className={`${isDark ? "text-white" : "text-gray-800"} text-sm font-mono`}
+                  className={`${
+                    isDark ? "text-white" : "text-gray-800"
+                  } text-sm font-mono`}
                 >
                   {user?.id || "Not available"}
                 </Text>
               </View>
               <View className="flex-row justify-between items-center">
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm`}
                 >
                   Loading State:
                 </Text>
                 <Text
-                  className={`${loading ? "text-yellow-500" : "text-green-500"} text-sm font-semibold`}
+                  className={`${
+                    loading ? "text-yellow-500" : "text-green-500"
+                  } text-sm font-semibold`}
                 >
                   {loading ? "🔄 Loading..." : "✅ Loaded"}
                 </Text>
@@ -658,7 +725,9 @@ const Profile = () => {
 
             {/* Stats Breakdown */}
             <View
-              className={`${isDark ? "bg-gray-700" : "bg-gray-50"} rounded-lg p-4`}
+              className={`${
+                isDark ? "bg-gray-700" : "bg-gray-50"
+              } rounded-lg p-4`}
             >
               <View className="flex-row items-center mb-3">
                 <AppIcon
@@ -667,7 +736,9 @@ const Profile = () => {
                   color={isDark ? "#4ade80" : "#16a34a"}
                 />
                 <Text
-                  className={`font-semibold ${isDark ? "text-green-400" : "text-green-600"} ml-2`}
+                  className={`font-semibold ${
+                    isDark ? "text-green-400" : "text-green-600"
+                  } ml-2`}
                 >
                   Statistics Breakdown
                 </Text>
@@ -676,12 +747,16 @@ const Profile = () => {
               <View className="space-y-3">
                 <View className="flex-row justify-between items-center">
                   <Text
-                    className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                    className={`${
+                      isDark ? "text-gray-300" : "text-gray-600"
+                    } text-sm`}
                   >
                     📝 Reports Submitted:
                   </Text>
                   <Text
-                    className={`${isDark ? "text-white" : "text-gray-800"} font-bold`}
+                    className={`${
+                      isDark ? "text-white" : "text-gray-800"
+                    } font-bold`}
                   >
                     {userStats.reportsSubmitted}
                   </Text>
@@ -689,12 +764,16 @@ const Profile = () => {
 
                 <View className="flex-row justify-between items-center">
                   <Text
-                    className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                    className={`${
+                      isDark ? "text-gray-300" : "text-gray-600"
+                    } text-sm`}
                   >
                     ✅ Issues Resolved:
                   </Text>
                   <Text
-                    className={`${isDark ? "text-white" : "text-gray-800"} font-bold`}
+                    className={`${
+                      isDark ? "text-white" : "text-gray-800"
+                    } font-bold`}
                   >
                     {userStats.issuesResolved}
                   </Text>
@@ -702,12 +781,16 @@ const Profile = () => {
 
                 <View className="flex-row justify-between items-center">
                   <Text
-                    className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                    className={`${
+                      isDark ? "text-gray-300" : "text-gray-600"
+                    } text-sm`}
                   >
                     ⭐ Community Points:
                   </Text>
                   <Text
-                    className={`${isDark ? "text-white" : "text-gray-800"} font-bold`}
+                    className={`${
+                      isDark ? "text-white" : "text-gray-800"
+                    } font-bold`}
                   >
                     {userStats.communityPoints}
                   </Text>
@@ -715,12 +798,16 @@ const Profile = () => {
 
                 <View className="flex-row justify-between items-center">
                   <Text
-                    className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                    className={`${
+                      isDark ? "text-gray-300" : "text-gray-600"
+                    } text-sm`}
                   >
                     👍 Upvotes Received:
                   </Text>
                   <Text
-                    className={`${isDark ? "text-white" : "text-gray-800"} font-bold`}
+                    className={`${
+                      isDark ? "text-white" : "text-gray-800"
+                    } font-bold`}
                   >
                     {userStats.upvotesReceived}
                   </Text>
@@ -728,12 +815,16 @@ const Profile = () => {
 
                 <View className="flex-row justify-between items-center">
                   <Text
-                    className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm`}
+                    className={`${
+                      isDark ? "text-gray-300" : "text-gray-600"
+                    } text-sm`}
                   >
                     📅 Member Since:
                   </Text>
                   <Text
-                    className={`${isDark ? "text-white" : "text-gray-800"} text-sm font-mono`}
+                    className={`${
+                      isDark ? "text-white" : "text-gray-800"
+                    } text-sm font-mono`}
                   >
                     {new Date(userStats.memberSince).toLocaleDateString()}
                   </Text>
@@ -742,27 +833,37 @@ const Profile = () => {
 
               {/* Points Calculation */}
               <View
-                className={`mt-4 pt-3 border-t ${isDark ? "border-gray-600" : "border-gray-200"}`}
+                className={`mt-4 pt-3 border-t ${
+                  isDark ? "border-gray-600" : "border-gray-200"
+                }`}
               >
                 <Text
-                  className={`font-semibold ${isDark ? "text-purple-400" : "text-purple-600"} mb-2 text-sm`}
+                  className={`font-semibold ${
+                    isDark ? "text-purple-400" : "text-purple-600"
+                  } mb-2 text-sm`}
                 >
                   🧮 Points Calculation:
                 </Text>
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-xs`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-xs`}
                 >
                   Reports: {userStats.reportsSubmitted} × 10 ={" "}
                   {userStats.reportsSubmitted * 10}
                 </Text>
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-xs`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-xs`}
                 >
                   Resolved: {userStats.issuesResolved} × 25 ={" "}
                   {userStats.issuesResolved * 25}
                 </Text>
                 <Text
-                  className={`${isDark ? "text-white" : "text-gray-800"} text-xs font-semibold mt-1`}
+                  className={`${
+                    isDark ? "text-white" : "text-gray-800"
+                  } text-xs font-semibold mt-1`}
                 >
                   Total: {userStats.communityPoints} points
                 </Text>
@@ -781,10 +882,10 @@ const Profile = () => {
                     userStats.issuesResolved >= 10
                       ? "trophy"
                       : userStats.issuesResolved >= 5
-                        ? "trophy"
-                        : userStats.issuesResolved >= 1
-                          ? "trophy"
-                          : "star"
+                      ? "trophy"
+                      : userStats.issuesResolved >= 1
+                      ? "trophy"
+                      : "star"
                   }
                   size={32}
                   color="white"
@@ -795,19 +896,21 @@ const Profile = () => {
                   {userStats.issuesResolved >= 10
                     ? "Community Champion"
                     : userStats.issuesResolved >= 5
-                      ? "Problem Solver"
-                      : userStats.issuesResolved >= 1
-                        ? "Community Helper"
-                        : "Getting Started"}
+                    ? "Problem Solver"
+                    : userStats.issuesResolved >= 1
+                    ? "Community Helper"
+                    : "Getting Started"}
                 </Text>
                 <Text className="text-yellow-100 text-sm">
                   {userStats.issuesResolved >= 10
                     ? `Amazing! You've helped resolve ${userStats.issuesResolved} issues in your community!`
                     : userStats.issuesResolved >= 5
-                      ? `Great work! You've resolved ${userStats.issuesResolved} issues so far.`
-                      : userStats.issuesResolved >= 1
-                        ? `Good start! You've helped resolve ${userStats.issuesResolved} issue${userStats.issuesResolved > 1 ? "s" : ""}.`
-                        : "Submit your first report to start making a difference!"}
+                    ? `Great work! You've resolved ${userStats.issuesResolved} issues so far.`
+                    : userStats.issuesResolved >= 1
+                    ? `Good start! You've helped resolve ${
+                        userStats.issuesResolved
+                      } issue${userStats.issuesResolved > 1 ? "s" : ""}.`
+                    : "Submit your first report to start making a difference!"}
                 </Text>
               </View>
             </View>
@@ -816,7 +919,9 @@ const Profile = () => {
 
         {/* Menu Items */}
         <View
-          className={`mx-6 mt-6 ${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl shadow-md overflow-hidden`}
+          className={`mx-6 mt-6 ${
+            isDark ? "bg-gray-800" : "bg-white"
+          } rounded-2xl shadow-md overflow-hidden`}
         >
           {menuItems.map((item, index) => (
             <TouchableOpacity
@@ -839,7 +944,9 @@ const Profile = () => {
                 {item.title}
               </Text>
               <Text
-                className={`text-xl ${isDark ? "text-gray-400" : "text-gray-400"}`}
+                className={`text-xl ${
+                  isDark ? "text-gray-400" : "text-gray-400"
+                }`}
               >
                 ›
               </Text>
@@ -849,15 +956,21 @@ const Profile = () => {
 
         {/* App Info */}
         <View
-          className={`mx-6 mt-6 mb-8 ${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-md`}
+          className={`mx-6 mt-6 mb-8 ${
+            isDark ? "bg-gray-800" : "bg-white"
+          } rounded-2xl p-6 shadow-md`}
         >
           <Text
-            className={`text-center ${isDark ? "text-gray-400" : "text-gray-500"} text-sm mb-2`}
+            className={`text-center ${
+              isDark ? "text-gray-400" : "text-gray-500"
+            } text-sm mb-2`}
           >
             Citizen Connect v1.0.0
           </Text>
           <Text
-            className={`text-center ${isDark ? "text-gray-500" : "text-gray-400"} text-xs`}
+            className={`text-center ${
+              isDark ? "text-gray-500" : "text-gray-400"
+            } text-xs`}
           >
             Making communities better, one report at a time
           </Text>
@@ -866,7 +979,9 @@ const Profile = () => {
 
       {/* Bottom Navigation */}
       <View
-        className={`${isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"} border-t py-3`}
+        className={`${
+          isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-200"
+        } border-t py-3`}
       >
         <View className="flex-row justify-around items-center">
           <TouchableOpacity
@@ -875,7 +990,9 @@ const Profile = () => {
           >
             <Text className="text-2xl mb-1">🏠</Text>
             <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-600"} text-xs`}
+              className={`${
+                isDark ? "text-gray-400" : "text-gray-600"
+              } text-xs`}
             >
               Home
             </Text>
@@ -886,7 +1003,9 @@ const Profile = () => {
           >
             <AppIcon icon="reports" size={24} color={colors.accent} />
             <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-600"} text-xs`}
+              className={`${
+                isDark ? "text-gray-400" : "text-gray-600"
+              } text-xs`}
             >
               My Reports
             </Text>
@@ -897,7 +1016,9 @@ const Profile = () => {
           >
             <AppIcon icon="map" size={24} color={colors.accent} />
             <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-600"} text-xs`}
+              className={`${
+                isDark ? "text-gray-400" : "text-gray-600"
+              } text-xs`}
             >
               Nearby
             </Text>
@@ -926,31 +1047,51 @@ const Profile = () => {
 
           {/* Modal Header */}
           <View
-            className={`${isDark ? "bg-gray-800" : "bg-white"} pb-6 px-6 shadow-md`}
+            className={`${
+              isDark ? "bg-gray-800" : "bg-white"
+            } pb-6 px-6 shadow-md`}
           >
             <View className="flex-row items-center justify-between">
               <TouchableOpacity
                 onPress={handleCancelEdit}
-                className={`p-2 rounded-full ${isDark ? "bg-gray-700" : "bg-gray-100"}`}
+                className={`p-2 rounded-full ${
+                  isDark ? "bg-gray-700" : "bg-gray-100"
+                }`}
               >
                 <Text
-                  className={`text-xl ${isDark ? "text-white" : "text-gray-800"}`}
+                  className={`text-xl ${
+                    isDark ? "text-white" : "text-gray-800"
+                  }`}
                 >
                   ✕
                 </Text>
               </TouchableOpacity>
               <Text
-                className={`text-xl font-bold ${isDark ? "text-white" : "text-gray-800"}`}
+                className={`text-xl font-bold ${
+                  isDark ? "text-white" : "text-gray-800"
+                }`}
               >
                 Edit Profile
               </Text>
               <TouchableOpacity
                 onPress={handleSaveProfile}
                 disabled={saving}
-                className={`px-4 py-2 rounded-lg ${saving ? (isDark ? "bg-gray-700" : "bg-gray-200") : "bg-blue-600"}`}
+                className={`px-4 py-2 rounded-lg ${
+                  saving
+                    ? isDark
+                      ? "bg-gray-700"
+                      : "bg-gray-200"
+                    : "bg-blue-600"
+                }`}
               >
                 <Text
-                  className={`font-semibold ${saving ? (isDark ? "text-gray-400" : "text-gray-500") : "text-white"}`}
+                  className={`font-semibold ${
+                    saving
+                      ? isDark
+                        ? "text-gray-400"
+                        : "text-gray-500"
+                      : "text-white"
+                  }`}
                 >
                   {saving ? "Saving..." : "Save"}
                 </Text>
@@ -964,11 +1105,15 @@ const Profile = () => {
           >
             {/* Profile Picture Section */}
             <View
-              className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-md mt-6 items-center`}
+              className={`${
+                isDark ? "bg-gray-800" : "bg-white"
+              } rounded-2xl p-6 shadow-md mt-6 items-center`}
             >
               <TouchableOpacity
                 onPress={handleChangePhoto}
-                className={`w-24 h-24 ${isDark ? "bg-blue-900" : "bg-blue-100"} rounded-full items-center justify-center mb-4 overflow-hidden`}
+                className={`w-24 h-24 ${
+                  isDark ? "bg-blue-900" : "bg-blue-100"
+                } rounded-full items-center justify-center mb-4 overflow-hidden`}
               >
                 {editData.profileImage ? (
                   <Image
@@ -1006,10 +1151,14 @@ const Profile = () => {
 
             {/* Form Fields */}
             <View
-              className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-md mt-6`}
+              className={`${
+                isDark ? "bg-gray-800" : "bg-white"
+              } rounded-2xl p-6 shadow-md mt-6`}
             >
               <Text
-                className={`text-lg font-bold ${isDark ? "text-white" : "text-gray-800"} mb-4`}
+                className={`text-lg font-bold ${
+                  isDark ? "text-white" : "text-gray-800"
+                } mb-4`}
               >
                 Personal Information
               </Text>
@@ -1017,7 +1166,9 @@ const Profile = () => {
               {/* Full Name */}
               <View className="mb-4">
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm mb-2`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm mb-2`}
                 >
                   Full Name
                 </Text>
@@ -1026,7 +1177,11 @@ const Profile = () => {
                   onChangeText={(text) =>
                     setEditData({ ...editData, fullName: text })
                   }
-                  className={`${isDark ? "bg-gray-700 text-white border-gray-600" : "bg-gray-50 text-gray-800 border-gray-200"} border rounded-lg px-4 py-3`}
+                  className={`${
+                    isDark
+                      ? "bg-gray-700 text-white border-gray-600"
+                      : "bg-gray-50 text-gray-800 border-gray-200"
+                  } border rounded-lg px-4 py-3`}
                   placeholder="Enter your full name"
                   placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                 />
@@ -1035,7 +1190,9 @@ const Profile = () => {
               {/* Email */}
               <View className="mb-4">
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm mb-2`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm mb-2`}
                 >
                   Email Address
                 </Text>
@@ -1044,7 +1201,11 @@ const Profile = () => {
                   onChangeText={(text) =>
                     setEditData({ ...editData, email: text })
                   }
-                  className={`${isDark ? "bg-gray-700 text-white border-gray-600" : "bg-gray-50 text-gray-800 border-gray-200"} border rounded-lg px-4 py-3`}
+                  className={`${
+                    isDark
+                      ? "bg-gray-700 text-white border-gray-600"
+                      : "bg-gray-50 text-gray-800 border-gray-200"
+                  } border rounded-lg px-4 py-3`}
                   placeholder="Enter your email"
                   placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                   keyboardType="email-address"
@@ -1055,7 +1216,9 @@ const Profile = () => {
               {/* Phone */}
               <View className="mb-4">
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm mb-2`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm mb-2`}
                 >
                   Phone Number
                 </Text>
@@ -1064,7 +1227,11 @@ const Profile = () => {
                   onChangeText={(text) =>
                     setEditData({ ...editData, phone: text })
                   }
-                  className={`${isDark ? "bg-gray-700 text-white border-gray-600" : "bg-gray-50 text-gray-800 border-gray-200"} border rounded-lg px-4 py-3`}
+                  className={`${
+                    isDark
+                      ? "bg-gray-700 text-white border-gray-600"
+                      : "bg-gray-50 text-gray-800 border-gray-200"
+                  } border rounded-lg px-4 py-3`}
                   placeholder="Enter your phone number"
                   placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                   keyboardType="phone-pad"
@@ -1074,7 +1241,9 @@ const Profile = () => {
               {/* Bio */}
               <View className="mb-4">
                 <Text
-                  className={`${isDark ? "text-gray-300" : "text-gray-600"} text-sm mb-2`}
+                  className={`${
+                    isDark ? "text-gray-300" : "text-gray-600"
+                  } text-sm mb-2`}
                 >
                   Bio
                 </Text>
@@ -1083,7 +1252,11 @@ const Profile = () => {
                   onChangeText={(text) =>
                     setEditData({ ...editData, bio: text })
                   }
-                  className={`${isDark ? "bg-gray-700 text-white border-gray-600" : "bg-gray-50 text-gray-800 border-gray-200"} border rounded-lg px-4 py-3`}
+                  className={`${
+                    isDark
+                      ? "bg-gray-700 text-white border-gray-600"
+                      : "bg-gray-50 text-gray-800 border-gray-200"
+                  } border rounded-lg px-4 py-3`}
                   placeholder="Tell us about yourself..."
                   placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
                   multiline
@@ -1095,10 +1268,14 @@ const Profile = () => {
 
             {/* Account Settings */}
             <View
-              className={`${isDark ? "bg-gray-800" : "bg-white"} rounded-2xl p-6 shadow-md mt-6 mb-8`}
+              className={`${
+                isDark ? "bg-gray-800" : "bg-white"
+              } rounded-2xl p-6 shadow-md mt-6 mb-8`}
             >
               <Text
-                className={`text-lg font-bold ${isDark ? "text-white" : "text-gray-800"} mb-4`}
+                className={`text-lg font-bold ${
+                  isDark ? "text-white" : "text-gray-800"
+                } mb-4`}
               >
                 Account Settings
               </Text>

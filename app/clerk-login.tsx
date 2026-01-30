@@ -8,12 +8,18 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+// LinearGradient removed for compatibility
+import { GlassContainer } from "../components/GlassContainer";
+import { GradientBlob } from "../components/GradientBlob";
 import { useClerkAuth } from "../contexts/ClerkAuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import NotificationManager from "../lib/NotificationService";
 import ToastService from "../services/ToastService";
+
+const { height } = Dimensions.get("window");
 
 const ClerkLogin = () => {
   const router = useRouter();
@@ -50,13 +56,13 @@ const ClerkLogin = () => {
           );
         }, 2000);
 
-        // Navigate to pending route or dashboard
+        // Navigate to pending route or home page
         if (pendingRoute) {
           const route = pendingRoute;
           setPendingRoute(null);
           router.push(route as any);
         } else {
-          router.push("/dashboard");
+          router.replace("/");
         }
       }
     } catch (error: any) {
@@ -116,13 +122,13 @@ const ClerkLogin = () => {
         setEmail("");
         setPassword("");
 
-        // Navigate to pending route or dashboard
+        // Navigate to pending route or home page
         if (pendingRoute) {
           const route = pendingRoute;
           setPendingRoute(null);
           router.push(route as any);
         } else {
-          router.push("/dashboard");
+          router.replace("/");
         }
       } else {
         console.log("⚠️ Sign in incomplete, status:", signInAttempt.status);
@@ -143,174 +149,328 @@ const ClerkLogin = () => {
   };
 
   return (
-    <SafeAreaView className={`flex-1 ${isDark ? "bg-gray-900" : "bg-white"}`}>
+    <SafeAreaView style={{ flex: 1 }}>
       <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={isDark ? "#111827" : "#ffffff"}
+        barStyle="light-content"
+        backgroundColor="transparent"
+        translucent={true}
       />
 
-      <ScrollView
-        className="flex-1"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
-      >
-        {/* Header */}
-        <View className="items-center pt-16 pb-8">
-          <TouchableOpacity
-            className="absolute left-6 top-16 p-2"
-            onPress={() => router.back()}
-          >
-            <Text
-              className={`${isDark ? "text-blue-400" : "text-blue-600"} text-2xl`}
-            >
-              ←
-            </Text>
-          </TouchableOpacity>
+      {/* Background - Darker */}
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: 0,
+          backgroundColor: "#0a0a1a",
+        }}
+      />
 
+      {/* Floating Background Blobs */}
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: height * 0.3, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
+      />
+
+      <SafeAreaView style={{ flex: 1 }}>
+        <ScrollView
+          className="flex-1"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
+          {/* Header */}
           <View
-            className={`w-20 h-20 ${isDark ? "bg-blue-900" : "bg-blue-100"} rounded-full items-center justify-center mb-4`}
+            style={{ alignItems: "center", paddingTop: 64, paddingBottom: 32 }}
           >
-            <Text
-              className={`${isDark ? "text-blue-400" : "text-blue-600"} text-3xl`}
+            <TouchableOpacity
+              style={{ position: "absolute", left: 24, top: 64, padding: 8 }}
+              onPress={() => router.back()}
             >
-              🏛️
-            </Text>
-          </View>
+              <Text style={{ color: "#FFFFFF", fontSize: 24 }}>←</Text>
+            </TouchableOpacity>
 
-          <Text
-            className={`${isDark ? "text-white" : "text-gray-800"} text-2xl font-bold mb-2`}
-          >
-            Welcome Back
-          </Text>
-          <Text
-            className={`${isDark ? "text-gray-400" : "text-gray-500"} text-center text-base px-8`}
-          >
-            Sign in to your CivicApp account powered by Clerk
-          </Text>
-        </View>
-
-        {/* Form */}
-        <View className="px-6 flex-1">
-          {/* Email Input */}
-          <View className="mb-4">
-            <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
-            >
-              Email Address
-            </Text>
-            <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
-              placeholder="Enter your email"
-              placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
-
-          {/* Password Input */}
-          <View className="mb-6">
-            <Text
-              className={`${isDark ? "text-gray-300" : "text-gray-700"} text-base font-medium mb-2`}
-            >
-              Password
-            </Text>
-            <TextInput
-              className={`border ${isDark ? "border-gray-600 bg-gray-800 text-white" : "border-gray-300 bg-white text-gray-800"} rounded-xl px-4 py-3`}
-              placeholder="Enter your password"
-              placeholderTextColor={isDark ? "#9CA3AF" : "#6B7280"}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-            />
-          </View>
-
-          {/* Submit Button */}
-          <TouchableOpacity
-            className={`${
-              isSubmitting
-                ? isDark
-                  ? "bg-gray-600"
-                  : "bg-gray-400"
-                : isDark
-                  ? "bg-blue-500"
-                  : "bg-blue-600"
-            } py-4 rounded-xl shadow-lg mb-4`}
-            onPress={handleLogin}
-            disabled={isSubmitting}
-          >
-            <Text className="text-white text-center font-semibold text-lg">
-              {isSubmitting ? "Signing In..." : "Sign In"}
-            </Text>
-          </TouchableOpacity>
-
-          {/* Divider */}
-          <View className="flex-row items-center mb-4">
             <View
-              className={`flex-1 h-px ${isDark ? "bg-gray-600" : "bg-gray-300"}`}
-            />
-            <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-500"} mx-4`}
+              style={{
+                width: 80,
+                height: 80,
+                borderRadius: 40,
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 20,
+                backgroundColor: "#42A5F5",
+                shadowColor: "#64B5F6",
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.5,
+                shadowRadius: 16,
+              }}
             >
-              or
+              <Text style={{ fontSize: 40 }}>🏛️</Text>
+            </View>
+
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontSize: 28,
+                fontWeight: "800",
+                marginBottom: 8,
+                textShadowColor: "rgba(0, 0, 0, 0.3)",
+                textShadowOffset: { width: 0, height: 2 },
+                textShadowRadius: 8,
+              }}
+            >
+              Welcome Back
             </Text>
-            <View
-              className={`flex-1 h-px ${isDark ? "bg-gray-600" : "bg-gray-300"}`}
-            />
+            <Text
+              style={{
+                color: "rgba(255, 255, 255, 0.8)",
+                textAlign: "center",
+                fontSize: 15,
+                paddingHorizontal: 32,
+              }}
+            >
+              Sign in to your CivicApp account
+            </Text>
           </View>
 
-          {/* Social Login Button */}
-          <TouchableOpacity
-            className={`${isDark ? "bg-green-600" : "bg-green-500"} py-4 rounded-xl mb-4 flex-row items-center justify-center`}
-            onPress={handleGoogleLogin}
-            disabled={isSubmitting}
-          >
-            <Text className="text-white text-center font-semibold text-lg mr-2">
-              📧
-            </Text>
-            <Text className="text-white text-center font-semibold text-lg">
-              Continue with Google
-            </Text>
-          </TouchableOpacity>
-
-          {/* Forgot Password */}
-          <TouchableOpacity className="mb-6">
-            <Text
-              className={`${isDark ? "text-blue-400" : "text-blue-600"} text-center`}
+          {/* Form */}
+          <View style={{ paddingHorizontal: 24, flex: 1 }}>
+            <GlassContainer
+              intensity={50}
+              style={{ marginBottom: 16, padding: 20 }}
             >
-              Forgot Password?
-            </Text>
-          </TouchableOpacity>
+              {/* Email Input */}
+              <View style={{ marginBottom: 20 }}>
+                <Text
+                  style={{
+                    color: "rgba(255, 255, 255, 0.9)",
+                    fontSize: 14,
+                    fontWeight: "600",
+                    marginBottom: 8,
+                  }}
+                >
+                  Email Address
+                </Text>
+                <TextInput
+                  style={{
+                    borderWidth: 1,
+                    borderColor: "rgba(255, 255, 255, 0.2)",
+                    backgroundColor: "rgba(255, 255, 255, 0.1)",
+                    color: "#FFFFFF",
+                    borderRadius: 12,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                    fontSize: 15,
+                  }}
+                  placeholder="Enter your email"
+                  placeholderTextColor="rgba(255, 255, 255, 0.5)"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+              </View>
 
-          {/* Sign Up Link */}
-          <View className="flex-row justify-center items-center">
-            <Text
-              className={`${isDark ? "text-gray-400" : "text-gray-500"} text-base`}
+              {/* Password Input */}
+              <View>
+                <Text
+                  style={{
+                    color: "rgba(255, 255, 255, 0.9)",
+                    fontSize: 14,
+                    fontWeight: "600",
+                    marginBottom: 8,
+                  }}
+                >
+                  Password
+                </Text>
+                <TextInput
+                  style={{
+                    borderWidth: 1,
+                    borderColor: "rgba(255, 255, 255, 0.2)",
+                    backgroundColor: "rgba(255, 255, 255, 0.1)",
+                    color: "#FFFFFF",
+                    borderRadius: 12,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                    fontSize: 15,
+                  }}
+                  placeholder="Enter your password"
+                  placeholderTextColor="rgba(255, 255, 255, 0.5)"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                />
+              </View>
+            </GlassContainer>
+
+            {/* Submit Button */}
+            <TouchableOpacity
+              onPress={handleLogin}
+              disabled={isSubmitting}
+              activeOpacity={0.8}
+              style={{ marginBottom: 16 }}
             >
-              Don't have an account?{" "}
-            </Text>
-            <TouchableOpacity onPress={() => router.push("./clerk-signup")}>
-              <Text
-                className={`${isDark ? "text-blue-400" : "text-blue-600"} font-semibold`}
+              <View
+                style={{
+                  paddingVertical: 16,
+                  borderRadius: 20,
+                  backgroundColor: isSubmitting ? "#4B5563" : "#42A5F5",
+                  shadowColor: "#64B5F6",
+                  shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: 0.4,
+                  shadowRadius: 12,
+                }}
               >
-                Sign Up
+                <Text
+                  style={{
+                    color: "#FFFFFF",
+                    textAlign: "center",
+                    fontWeight: "700",
+                    fontSize: 16,
+                  }}
+                >
+                  {isSubmitting ? "Signing In..." : "Sign In"}
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            {/* Divider */}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                marginBottom: 16,
+              }}
+            >
+              <View
+                style={{
+                  flex: 1,
+                  height: 1,
+                  backgroundColor: "rgba(255, 255, 255, 0.2)",
+                }}
+              />
+              <Text
+                style={{
+                  color: "rgba(255, 255, 255, 0.6)",
+                  marginHorizontal: 16,
+                }}
+              >
+                or
+              </Text>
+              <View
+                style={{
+                  flex: 1,
+                  height: 1,
+                  backgroundColor: "rgba(255, 255, 255, 0.2)",
+                }}
+              />
+            </View>
+
+            {/* Social Login Button */}
+            <TouchableOpacity
+              onPress={handleGoogleLogin}
+              disabled={isSubmitting}
+              activeOpacity={0.8}
+              style={{ marginBottom: 16 }}
+            >
+              <View
+                style={{
+                  paddingVertical: 16,
+                  borderRadius: 20,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: "#56C596",
+                  shadowColor: "#A8E6CF",
+                  shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: 0.4,
+                  shadowRadius: 12,
+                }}
+              >
+                <Text style={{ fontSize: 18, marginRight: 8 }}>📧</Text>
+                <Text
+                  style={{ color: "#FFFFFF", fontWeight: "700", fontSize: 16 }}
+                >
+                  Continue with Google
+                </Text>
+              </View>
+            </TouchableOpacity>
+
+            {/* Forgot Password */}
+            <TouchableOpacity style={{ marginBottom: 24 }}>
+              <Text
+                style={{
+                  color: "rgba(168, 230, 207, 1)",
+                  textAlign: "center",
+                  fontWeight: "600",
+                }}
+              >
+                Forgot Password?
               </Text>
             </TouchableOpacity>
-          </View>
-        </View>
 
-        {/* Footer */}
-        <View className="mt-auto pb-8 px-6">
-          <Text
-            className={`${isDark ? "text-gray-400" : "text-gray-500"} text-center text-sm`}
+            {/* Sign Up Link */}
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <Text style={{ color: "rgba(255, 255, 255, 0.7)", fontSize: 15 }}>
+                Don't have an account?{" "}
+              </Text>
+              <TouchableOpacity onPress={() => router.push("/clerk-signup")}>
+                <Text
+                  style={{
+                    color: "#64B5F6",
+                    fontWeight: "700",
+                    fontSize: 15,
+                  }}
+                >
+                  Sign Up
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Footer */}
+          <View
+            style={{
+              marginTop: "auto",
+              paddingBottom: 32,
+              paddingHorizontal: 24,
+            }}
           >
-            Powered by Clerk Authentication
-          </Text>
-        </View>
-      </ScrollView>
+            <Text
+              style={{
+                color: "rgba(255, 255, 255, 0.5)",
+                textAlign: "center",
+                fontSize: 12,
+              }}
+            >
+              Powered by Clerk Authentication
+            </Text>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </SafeAreaView>
   );
 };

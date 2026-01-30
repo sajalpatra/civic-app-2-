@@ -16,6 +16,7 @@ import { useClerkAuth } from "../contexts/ClerkAuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { DatabaseService } from "../lib/database";
 import { Report } from "../lib/supabase";
+import { GradientBlob } from "../components/GradientBlob";
 
 const TrackingScreen = () => {
   const router = useRouter();
@@ -111,11 +112,28 @@ const TrackingScreen = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.secondary }}>
-        <StatusBar
-          barStyle={isDark ? "light-content" : "dark-content"}
-          backgroundColor={colors.header}
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+        <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+        <GradientBlob
+          size={300}
+          colors={["#B19CD9", "#8B7FC7"]}
+          style={{ top: -80, right: -100 }}
+          blur
         />
+        <GradientBlob
+          size={280}
+          colors={["#64B5F6", "#42A5F5"]}
+          style={{ top: 250, left: -100 }}
+          blur
+        />
+        <GradientBlob
+          size={260}
+          colors={["#A8E6CF", "#56C596"]}
+          style={{ bottom: 100, right: -80 }}
+          blur
+        />
+
         <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={colors.accent} />
           <Text style={{ color: colors.text, marginTop: 16 }}>
@@ -127,10 +145,26 @@ const TrackingScreen = () => {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.secondary }}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={colors.header}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
       />
 
       {/* Header */}
@@ -260,7 +294,7 @@ const TrackingScreen = () => {
                   paddingVertical: 12,
                   borderRadius: 12,
                 }}
-                onPress={() => router.push("./report")}
+                onPress={() => router.push("/report")}
               >
                 <Text style={{ color: "white", fontWeight: "600" }}>
                   Create Report
@@ -314,7 +348,9 @@ const TrackingScreen = () => {
                       {report.title}
                     </Text>
                     <View
-                      className={`${getStatusColor(report.status)} px-3 py-1 rounded-full`}
+                      className={`${getStatusColor(
+                        report.status
+                      )} px-3 py-1 rounded-full`}
                     >
                       <Text className="text-white text-xs font-medium">
                         {getStatusText(report.status)}

@@ -18,6 +18,7 @@ import { getThemeColors } from "../constants/Colors";
 import { useClerkAuth } from "../contexts/ClerkAuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import ToastService from "../services/ToastService";
+import { GradientBlob } from "../components/GradientBlob";
 
 // Platform-specific imports
 let MapView: any, Marker: any, PROVIDER_GOOGLE: any, MapViewClustering: any;
@@ -307,7 +308,9 @@ const MapScreen = () => {
   const onMarkerPress = (issue: any) => {
     ToastService.info({
       title: `${getCategoryIcon(issue.category)} ${issue.title}`,
-      message: `Status: ${getStatusText(issue.status)}\nLocation: ${issue.location}\n${issue.description}`,
+      message: `Status: ${getStatusText(issue.status)}\nLocation: ${
+        issue.location
+      }\n${issue.description}`,
       duration: 6000,
       onPress: () => {
         // Navigate to issue details or handle as needed
@@ -339,10 +342,26 @@ const MapScreen = () => {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.secondary }}>
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor={colors.header}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#0a0a1a" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#0a0a1a" />
+
+      <GradientBlob
+        size={300}
+        colors={["#B19CD9", "#8B7FC7"]}
+        style={{ top: -80, right: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={280}
+        colors={["#64B5F6", "#42A5F5"]}
+        style={{ top: 250, left: -100 }}
+        blur
+      />
+      <GradientBlob
+        size={260}
+        colors={["#A8E6CF", "#56C596"]}
+        style={{ bottom: 100, right: -80 }}
+        blur
       />
 
       {/* Header */}
@@ -438,7 +457,9 @@ const MapScreen = () => {
                       key={issue.id}
                       coordinate={issue.coordinate}
                       title={issue.title}
-                      description={`${issue.category} - ${getStatusText(issue.status)}`}
+                      description={`${issue.category} - ${getStatusText(
+                        issue.status
+                      )}`}
                       onPress={() => onMarkerPress(issue)}
                       pinColor={getStatusColor(issue.status)}
                     />
